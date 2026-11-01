@@ -6,7 +6,7 @@ import { originalGoogle, mockGoogleAccounts } from "../setupGoogleAccountsSdk";
 const mockgoogleSdkLoaded = true;
 const mockSetGoogleSdkLoaded = jest.fn();
 let mockSessionInfo = {
-    isLoggedIn: false,
+    sessionExpiresAt: null,
     userName: "Default User Name From Context",
     googleUserId: "xxx-xxx-xxx"
 };
@@ -39,12 +39,15 @@ const pages = [
 
 const mockRouter = { push: jest.fn() };
 
-jest.mock("next/navigation", () => ({ useRouter: () => { return mockRouter} }));
+let mockPathname = "/";
+
+jest.mock("next/navigation", () => ({ useRouter: () => { return mockRouter}, usePathname: () => mockPathname }));
 
 describe("Navigation Component", () => {
     beforeEach(()=> {
+        mockPathname = "/";
         mockSessionInfo = {
-            isLoggedIn: false,
+            sessionExpiresAt: null,
             userName: "Default User Name From Context",
             googleUserId: "xxx-xxx-xxx"
         }
@@ -133,7 +136,7 @@ describe("Navigation Component", () => {
 
     it("should render a logout button if the client does not have a session cookie", async () => {
         // setup
-        mockSessionInfo.isLoggedIn = true;
+        mockSessionInfo.sessionExpiresAt = Math.floor(Date.now() / 1000) + 3600;
         const { getByTestId } = render(
             <SessionContext.Provider value={{ sessionInfo: mockSessionInfo, setSessionInfo: mockSetSessionInfo, googleSdkLoaded: mockgoogleSdkLoaded, setGoogleSdkLoaded: mockSetGoogleSdkLoaded }}>
                 <Navigation pages={pages} />
@@ -162,7 +165,7 @@ describe("Navigation Component", () => {
     });
 
     it("should close the navigation on logout", async ()=> {
-        mockSessionInfo.isLoggedIn = true;
+        mockSessionInfo.sessionExpiresAt = Math.floor(Date.now() / 1000) + 3600;
         const { getByTestId } = render(
             <SessionContext.Provider value={{ sessionInfo: mockSessionInfo, setSessionInfo: mockSetSessionInfo, googleSdkLoaded: mockgoogleSdkLoaded, setGoogleSdkLoaded: mockSetGoogleSdkLoaded }}>
                 <Navigation pages={pages} />
@@ -182,5 +185,55 @@ describe("Navigation Component", () => {
             // Need to wait for the login flow to cycle through and rerender the navigation in closed state
             expect(navMenu).not.toBeVisible();
         }); 
+    });
+
+    it("should close the navigation on every logout", async ()=> {
+        mockSessionInfo.sessionExpiresAt = Math.floor(Date.now() / 1000) + 3600;
+        const { getByTestId } = render(
+            <SessionContext.Provider value={{ sessionInfo: mockSessionInfo, setSessionInfo: mockSetSessionInfo, googleSdkLoaded: mockgoogleSdkLoaded, setGoogleSdkLoaded: mockSetGoogleSdkLoaded }}>
+                <Navigation pages={pages} />
+            </SessionContext.Provider>
+        );
+        const toggleButton = getByTestId("hamburger-nav-btn");
+        const navMenu = getByTestId("navigation-menu");
+
+        for (let i = 0; i < 2; i++) {
+            // Act
+            fireEvent.click(toggleButton);
+            await waitFor(()=> {
+                expect(navMenu).toBeVisible();
+            });
+            fireEvent.click(getByTestId("logout-button-core"));
+
+            // Assert
+            await waitFor(()=> {
+                expect(navMenu).not.toBeVisible();
+            });
+        }
+    });
+
+    it("should close the navigation and its subpages every time the route changes", async ()=> {
+        const { getByTestId, rerender } = render(<Navigation pages={pages} />);
+        const toggleButton = getByTestId("hamburger-nav-btn");
+        const navMenu = getByTestId("navigation-menu");
+        const subPageToggle = getByTestId("subpage-current-label");
+        const subPageList = getByTestId("subpage-current-dropdown");
+
+        for (const path of ["/contestants", "/scoring"]) {
+            // Act
+            fireEvent.click(toggleButton);
+            fireEvent.click(subPageToggle);
+            await waitFor(()=> {
+                expect(subPageList).toBeVisible();
+            });
+            mockPathname = path;
+            rerender(<Navigation pages={pages} />);
+
+            // Assert
+            await waitFor(()=> {
+                expect(navMenu).not.toBeVisible();
+            });
+            expect(subPageList).not.toBeVisible();
+        }
     });
 });
