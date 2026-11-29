@@ -1,0 +1,204 @@
+# Spec: Data model (key spaces)
+
+Issue: [#562 Document our data model (keyspaces)](https://github.com/jjm3x3/AmazingRaceFantasy/issues/562)
+
+Source: [app/dataSources/dbFetch.tsx](../../app/dataSources/dbFetch.tsx), [scripts/](../../scripts/)
+Tests: none for `dbFetch.tsx` itself; callers mock it in [__tests__/api/](../../__tests__/api/) and [__tests__/utils/pages.js](../../__tests__/utils/pages.js)
+
+This is the **current** data model: every key space in the database, the
+shape of its values, and which code reads and writes it. The choices behind
+it are collected under "Decisions", and the places it falls short under
+"Gaps in the current code", at the end.
+
+## Overview
+
+All persistent data lives in one Upstash Redis database (Vercel KV),
+reached through `@upstash/redis` with `KV_REST_API_URL` and
+`KV_REST_API_TOKEN`. Every value is a RedisJSON document, read with
+`json.get` and written with `json.set(key, "$", …)`. There are no Redis
+hashes, sets, lists, TTLs or secondary indexes; lookups are either a point
+read by full key or a `SCAN` with a `match` pattern.
+
+| Key space | Pattern | Example | Holds |
+| --- | --- | --- | --- |
+| League configuration | `league_configuration:<status>:<league key>` | `league_configuration:active:survivor:49` | One league's settings |
+| Contestant league data | `<league key>:<contestant userId>` | `survivor:49:4E1B7C2A-93D5-4F08-B6A1-2C7E9F05D3B8` | One player's ranking in one league |
+| Google user | `user:<googleUserId>` | `user:1234567890` | Maps a Google account to an internal user id |
+| Internal user | `internal_user:<userId>` | `internal_user:7f9c…` | A user's role |
+
+```mermaid
+erDiagram
+    GOOGLE_USER ||--|| INTERNAL_USER : "userId"
+    INTERNAL_USER ||--o{ LEAGUE_CONFIGURATION : "createdBy"
+    LEAGUE_CONFIGURATION ||--o{ CONTESTANT_LEAGUE_DATA : "contestantLeagueDataKeyPrefix"
+```
+
+The `INTERNAL_USER` to `CONTESTANT_LEAGUE_DATA` link is not drawn because
+seeded contestants predate accounts; see "Decisions".
+
+## Terms
+
+| Term | Example | Notes |
+| --- | --- | --- |
+| show name | `big_brother` | Lowercase, words joined with `_`. |
+| show season | `28` | Digits. |
+| league key | `big_brother:28` | `<show name>:<show season>`. Validated by `validationPattern.leagueKey` (`^[a-zA-Z0-9_:]+:[0-9]+$`). The API also calls it the league id. |
+| league status | `active` / `archive` | `validationPattern.leagueStatus`. Part of the configuration key. |
+| URL slug | `big-brother-28` | League key with `_` and `:` turned into `-` (`getUrlParams`). Not stored. |
+| googleUserId | `1234567890` | Google's `sub` claim from the ID token. |
+| userId | `7f9c2b1e-…` | Internal user id, a `randomUUID()` made at account creation. It is the session cookie's `sub`. |
+
+## League configuration
+
+Key: `league_configuration:<status>:<league key>`, e.g.
+`league_configuration:archive:amazing_race:37`.
+
+The status is part of the key, so changing a league's status moves its
+document to a new key (and its pages to a new URL).
+
+Value (`ILeagueConfigurationData`):
+
+| Field | Type | Example | Set by |
+| --- | --- | --- | --- |
+| `wikiPageUrl` | string | `https://en.wikipedia.org/wiki/The_Amazing_Race_37` | `https://en.wikipedia.org/wiki/` + form `wikiPageName` |
+| `wikiApiUrl` | string | `https://en.wikipedia.org/w/api.php?action=parse&format=json&page=The_Amazing_Race_37` | Derived from `wikiPageName` |
+| `googleSheetUrl` | string | `https://docs.google.com/spreadsheets/d/…` | Form |
+| `leagueStatus` | `"active"` \| `"archive"` | `archive` | Form. Always equals the status in the key. |
+| `castPhrase` | string | `Contestants` | Form `wikiSectionHeader`; the wiki section that lists the cast |
+| `preGoogleSheetsLinkText` | string | `This season's contestant data has been sourced from` | Constant on create |
+| `postGoogleSheetsLinkText` | string | `which was populated using a google form.` | Constant on create |
+| `competitingEntityName` | string | `team` | Form `contestantType` |
+| `contestantLeagueDataKeyPrefix` | string | `amazing_race:37:*` | `<league key>:*` on create. A `SCAN` pattern, not a literal prefix. |
+| `createdBy` | string, optional | `7f9c2b1e-…` | The creating user's `userId`. Missing on leagues seeded before the create page existed. |
+| `parserOptions` | `ParserOptions`, optional | `{ "dayOverrides": [3, 7] }` | Set by hand only. Passed unchanged to the wiki parser. |
+
+`ParserOptions` (`app/models/ParserOptions.tsx`):
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `dayOverrides` | number[], optional | Survivor only: days whose exits all leave in the same round. |
+
+Readers and writers:
+
+| Code | Access | How |
+| --- | --- | --- |
+| `getShowPages` (`app/utils/pages.tsx`), used by the homepage and nav | Read keys | `getLeagueConfigurationKeys` → `SCAN league_configuration:*` (all pages); parses status, show name and season out of each key |
+| League pages: `contestants`, `scoring`, `league-standing`, `league-details`, `wiki-connection-status` | Read keys, read one | `getLeagueConfigurationKeys` in `generateStaticParams`; `getLeagueConfigurationDataOrNotFound("league_configuration:<status>:<show>:<season>")`, 404 when missing |
+| Edit page `app/league/[showStatus]/[showNameAndSeason]/configuration/page.tsx` | Read one | `getLeagueConfigurationData`, 404 when missing |
+| `POST /api/league` (`app/api/league/route.ts`) | Create | `writeLeagueConfigurationData` → `json.set`. Caller must be logged in and have role `showAdmin`. |
+| `PUT /api/league/[leagueId]` (`app/api/league/[leagueId]/route.ts`) | Find, read, update | `getAllKeys("league_configuration:*:<leagueId>")` to find the one key whatever its status (404 if none, 409 if several); caller must equal `createdBy`; `updateLeagueConfigurationData` |
+| `updateLeagueConfigurationData` | Move and write | One `MULTI`: `DEL` the old key, `json.set` `league_configuration:<new status>:<league key>` |
+| `scripts/syncToDev.mjs` | Copy | Copies every `league_configuration:*` document from prod (read-only token) into the dev database |
+| `scripts/readDb.mjs` | Read | Debug: scans `league_configuration:*` and reads `league_configuration:active:survivor:49` |
+| `scripts/seedDb.mjs` | Write (disabled) | `_recreateLeagueConfigurationData` is kept but not called; new leagues are made through the create page. The only file-based configuration left is `app/leagueConfiguration/AmazingRace_37.js`. |
+
+## Contestant league data
+
+Key: `<league key>:<contestant userId>`, e.g.
+`survivor:49:4E1B7C2A-93D5-4F08-B6A1-2C7E9F05D3B8`. There is no fixed prefix
+naming the key space; the league key is the prefix.
+
+One document per player per league. Value (`IContestantData`):
+
+| Field | Type | Example | Notes |
+| --- | --- | --- | --- |
+| `name` | string | `Bob Bobbington` | Display name in the league. Not linked to an account. |
+| `userId` | string | `4E1B7C2A-93D5-4F08-B6A1-2C7E9F05D3B8` | Also the last key segment. Seed-file contestants have uppercase UUIDs; new users get lowercase `randomUUID()`s. The seed files are legacy and will be retired. |
+| `ranking` | string[] | `["Kristin Flickinger", "Sharonda Cox", …]` | The player's predicted finish order, first = predicted winner. Names must match the cast names parsed from Wikipedia. |
+| `handicap` | number | `2` | Typed as required, but only `AmazingRace_36.js` sets it; elsewhere it is absent. |
+
+Readers and writers:
+
+| Code | Access | How |
+| --- | --- | --- |
+| `scoring`, `contestants`, `league-standing` pages | Read all for a league | `getContestantData(contestantLeagueDataKeyPrefix)` → one `SCAN` with that pattern, then `json.get` per key |
+| `getShowPages` | Exists check | `hasContestantData("<league key>:*")` → one `SCAN`; hides the Scoring and League Standing links when it finds nothing. Builds the pattern from the configuration key, not from `contestantLeagueDataKeyPrefix`. |
+| `scripts/seedDb.mjs` | Replace | For each league file in `app/leagueData/*.js`: `DEL` every key matching `<league key>:*`, then `json.set <league key>:<userId>` per entry in `CONTESTANT_LEAGUE_DATA`. Entries without `userId` are skipped. |
+
+No API route writes contestant data. It comes from the Google Form →
+Google Sheet → hand-edited `app/leagueData/*.js` → `npm run seed:dev` / `seed:prod`.
+
+## Google user
+
+Key: `user:<googleUserId>`.
+
+Value (`GoogleUserData`):
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `googleUserId` | string | Google `sub`. Same as the key suffix. |
+| `userId` | string | Internal user id (`randomUUID()`). |
+
+Readers and writers:
+
+| Code | Access | How |
+| --- | --- | --- |
+| `POST /api/account` (`app/api/account/route.ts`) | Check, create | `getGoogleUser`; 409 if it exists; otherwise `writeGoogleUserDataWithId({ googleUserId, userId: randomUUID() })` |
+| `POST /api/login` (`app/api/login/route.ts`) | Read | `getGoogleUser`; 404 if missing; puts `userId` in the session cookie's `sub` |
+| `writeGoogleUserData` | Write | Writes `{ googleUserId }` only, without `userId`. Not called anywhere. |
+
+## Internal user
+
+Key: `internal_user:<userId>`.
+
+Value (`UserData`):
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `role` | string, optional | The only value the code checks is `showAdmin`. |
+
+Readers and writers:
+
+| Code | Access | How |
+| --- | --- | --- |
+| `POST /api/league` | Read | `getUser(userId)`; a missing key or a role other than `showAdmin` gets 403 |
+| — | Write | Nothing in the code writes this key space. By design: there is no site admin, so roles are added to the database by hand. |
+
+## Whole-database access
+
+| Code | What it does |
+| --- | --- |
+| `GET /api/backup` (`app/api/backup/route.ts`), Vercel cron daily at 15:00 UTC (`vercel.json`), needs `Bearer $CRON_SECRET` | `getAllKeys("*")`, `json.get` each key, writes each to S3 (`S3_BUCKET_NAME`) as an object named exactly like the Redis key, holding the JSON. Then writes `LastTrigger.txt`. A key that can't be read is logged and skipped. |
+| `scripts/seedDb.mjs` | Logs every key (`SCAN *`) after seeding. |
+
+## Not in the database
+
+| Data | Where |
+| --- | --- |
+| Session | Signed `session` cookie (JWT, `sub` = `userId`); see [session.md](session.md) |
+| Display name, googleUserId on the client | `localStorage` `userName`, `googleUserId` (`app/dataSources/localStorageShim.tsx`) |
+| Cast, eliminations, rounds | Parsed from Wikipedia on each request via `wikiApiUrl` |
+| Seed source for contestant data | `app/leagueData/*.js` |
+
+## Gaps in the current code
+
+The code mostly matches this spec; these are the places it still falls short.
+
+- **Contestant data has no key-space prefix.** Keys start with the show
+  name, so they share the root namespace with `user:`, `internal_user:` and
+  `league_configuration:`. A show named `user` or `league_configuration`
+  would collide, and `validationPattern.leagueKey` does not stop that.
+- **Contestant lookups read one `SCAN` page.** `getContestantData` and
+  `hasContestantData` use the first `SCAN` page only, while `getAllKeys`
+  follows the cursor. As the database grows, a league's contestants may be
+  split across pages and some missed. This is inferred from the code, not
+  reproduced.
+- **Status is part of the configuration key.** Changing status is a
+  delete-and-write, and old URLs 404. A league can also end up under both
+  statuses: `POST /api/league` does not check for the league key under the
+  other status, and `PUT` then answers 409. See "Future work: `leagueId`" in
+  [updateLeague.md](updateLeague.md).
+- **The contestant pattern comes from two places.** Pages use the stored
+  `contestantLeagueDataKeyPrefix`, while `getShowPages` rebuilds
+  `<league key>:*` from the configuration key. They agree today only because
+  create always sets the prefix that way.
+- **`handicap` is typed as required.** It is missing from most seeded
+  contestants, so scoring sees `undefined`.
+
+## Decisions
+
+1. **Contestant user ids:** new users get lowercase `randomUUID()`s. The
+   uppercase UUIDs in `app/leagueData/*.js` are legacy, and the seed files
+   will be retired.
+2. **Roles:** there is no site admin, so `internal_user:<userId>` documents
+   (and their `role`) are added to the database by hand. No code writes them.
