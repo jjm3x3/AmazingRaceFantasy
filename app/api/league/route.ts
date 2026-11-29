@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import validationPattern from "@/app/dataSources/validationPatterns";
 import * as z from "zod/v4";
 import { decrypt } from "@/app/api/session/session";
-import { getUser, writeLeagueConfigurationData } from "@/app/dataSources/dbFetch";
+import { getAllKeys, getUser, writeLeagueConfigurationData } from "@/app/dataSources/dbFetch";
 import { unauthenticatedErrorMessage, genericUnauthorizedMessage} from "@/app/api/errors/messages";
 import { parsingErrorResponse } from "@/app/api/errors/responses";
 
@@ -53,6 +53,12 @@ export async function POST(request: NextRequest) {
     if (!bodyResult.success) {
         const firstIssue = bodyResult.error.issues[0];
         return parsingErrorResponse(String(firstIssue.path[0]), firstIssue.message);
+    }
+
+    // reject if a league with this key already exists under any status
+    const preexistingLeagueConfigurationKeys = await getAllKeys(`league_configuration:*:${body.leagueKey}`);
+    if (preexistingLeagueConfigurationKeys.length > 0) {
+        return NextResponse.json({"error": "a league with that league key already exists"}, {status: 409});
     }
 
     // insert into db
