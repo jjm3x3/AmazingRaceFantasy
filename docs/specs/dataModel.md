@@ -186,7 +186,8 @@ The code mostly matches this spec; these are the places it still falls short.
 - **Status is part of the configuration key.** Changing status is a
   delete-and-write, and old URLs 404. A league can also end up under both
   statuses: `POST /api/league` does not check for the league key under the
-  other status, and `PUT` then answers 409. See "Future work: `leagueId`" in
+  other status, and `PUT` then answers 409. See
+  [Future work: `leagueId`](updateLeague.md#future-work-leagueid) in
   [updateLeague.md](updateLeague.md).
 - **The contestant pattern comes from two places.** Pages use the stored
   `contestantLeagueDataKeyPrefix`, while `getShowPages` rebuilds
