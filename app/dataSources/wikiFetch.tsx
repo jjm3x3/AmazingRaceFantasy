@@ -23,6 +23,8 @@ interface WikipediaApiResponse {
 export interface ITableRowData {
     name: string
     name2: string
+    // colN is the text of the row's Nth td cell (td index N - 1), or "" when
+    // the row has fewer than N cells
     col1: string
     col2: string
     col3: string
@@ -31,6 +33,10 @@ export interface ITableRowData {
     col6: string
     col7: string
     col8: string
+    // Number of td cells the row really has. Cells past it are covered by a
+    // rowspan cell from a row above, and their colN is "" just like an empty
+    // cell. Optional so test fixtures and older callers can leave it out.
+    cellCount?: number
 }
 
 async function fetchWikipediaData(url: string): Promise<WikipediaApiResponse> {
@@ -114,6 +120,7 @@ export async function getWikipediaContestantData(wikiUrl: string, contestantSect
         const col6 = $row.find("td").eq(5).text().trim();
         const col7 = $row.find("td").eq(6).text().trim();
         const col8 = $row.find("td").eq(7).text().trim();
+        const cellCount = $row.find("td").length;
 
         const aContestant: ITableRowData = {
             name: name,
@@ -125,7 +132,8 @@ export async function getWikipediaContestantData(wikiUrl: string, contestantSect
             col5: col5,
             col6: col6,
             col7: col7,
-            col8: col8
+            col8: col8,
+            cellCount: cellCount
         };
 
         return aContestant;
