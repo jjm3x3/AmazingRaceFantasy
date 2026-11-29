@@ -1,6 +1,6 @@
 import { render, fireEvent, waitFor } from "@testing-library/react";
 import LeagueConfigurationForm from "@/app/league/configuration/form/form.tsx";
-import { UNAUTHENTICATED_ERROR_MESSAGE, UNAUTHORIZED_ERROR_MESSAGE, GENERIC_FORM_ERROR_MESSAGE, LEAGUE_NOT_FOUND_ERROR_MESSAGE } from "@/app/dataSources/errorMsgs";
+import { UNAUTHENTICATED_ERROR_MESSAGE, UNAUTHORIZED_ERROR_MESSAGE, GENERIC_FORM_ERROR_MESSAGE, LEAGUE_NOT_FOUND_ERROR_MESSAGE, LEAGUE_ALREADY_EXISTS_ERROR_MESSAGE } from "@/app/dataSources/errorMsgs";
 
 const mockRouterPush = jest.fn();
 
@@ -220,6 +220,33 @@ describe("LeagueConfigurationForm", ()=> {
         })
     })
 
+    it("should display the already exists error when creating returns a 409", async ()=> {
+        // setup
+        fetchMock = jest.spyOn(global, "fetch").mockImplementation(() => Promise.resolve({
+            ok: false,
+            status: 409,
+            json: async () => {}
+        }));
+        const { getByTestId, getByText } = render(<LeagueConfigurationForm/>);
+
+        // act
+        fireEvent.change(getByTestId("test-input-wikiPageName"), {target: { value: testFormData.wikiPageName }});
+        fireEvent.change(getByTestId("test-input-wikiSectionHeader"), {target: { value: testFormData.wikiSectionHeader }});
+        fireEvent.change(getByTestId("test-select-showName"), {target: { value: testFormData.showName }});
+        fireEvent.change(getByTestId("test-input-showSeason"), {target: { value: testFormData.showSeason }});
+        fireEvent.change(getByTestId("test-input-contestantType"), {target: { value: testFormData.contestantType }});
+        fireEvent.change(getByTestId("test-select-leagueStatus"), {target: { value: testFormData.leagueStatus }});
+        fireEvent.change(getByTestId("test-input-googleSheetUrl"), {target: { value: testFormData.googleSheetUrl }});
+        fireEvent.click(getByTestId("test-button-leagueConfigurationSubmit"));
+
+        // assert
+        await waitFor(()=> {
+            expect(fetchMock).toHaveBeenCalled();
+            expect(getByText(LEAGUE_ALREADY_EXISTS_ERROR_MESSAGE)).toBeTruthy();
+        });
+        expect(mockRouterPush).not.toHaveBeenCalled();
+    })
+
     it("should prevent form submission if there are form input errors", async ()=> {
         // setup
         const { getByTestId } = render(<LeagueConfigurationForm/>);
@@ -434,6 +461,7 @@ describe("LeagueConfigurationForm in edit mode", ()=> {
         [401, UNAUTHENTICATED_ERROR_MESSAGE],
         [403, UNAUTHORIZED_ERROR_MESSAGE],
         [404, LEAGUE_NOT_FOUND_ERROR_MESSAGE],
+        [409, GENERIC_FORM_ERROR_MESSAGE],
         [500, GENERIC_FORM_ERROR_MESSAGE]
     ])("should show the right message when saving returns a %s", async (status, expectedMessage)=> {
         fetchMock = jest.spyOn(global, "fetch").mockImplementation(leagueUpdateFetchErrorMock(status));
