@@ -1,9 +1,6 @@
-import Link from "next/link";
-import { getLeagueConfigurationData, getLeagueConfigurationKeys } from "@/app/dataSources/dbFetch";
-import { getUrlParams } from "@/app/utils/pages";
-
-// This forces Next to only generate routes that exist in generateStaticParams, otherwise return a 404
-export const dynamicParams = false
+import { getLeagueConfigurationKeys } from "@/app/dataSources/dbFetch";
+import { getLeagueConfigurationDataOrNotFound, getUrlParams } from "@/app/utils/pages";
+import EditLeagueLink from "@/app/components/editLeagueLink";
 
 // Creates routes for league details
 export async function generateStaticParams() {
@@ -21,10 +18,7 @@ export default async function LeagueDetails({ params }: {
     showAndSeasonArr.pop();
     const showName = showAndSeasonArr.join("_");
 
-    const leagueConfigurationData = await getLeagueConfigurationData(`league_configuration:${showStatus}:${showName}:${showSeason}`);
-
-    // Owner edit eligibility is not yet implemented; this path is reserved for future permission logic.
-    const userIsLeagueOwner = false;
+    const leagueConfigurationData = await getLeagueConfigurationDataOrNotFound(`league_configuration:${showStatus}:${showName}:${showSeason}`);
 
     return (
         <div>
@@ -41,15 +35,10 @@ export default async function LeagueDetails({ params }: {
             </dl>
             <br />
             <div className="text-center">
-                {userIsLeagueOwner ? (
-                    <Link href="/league/configuration" className="btn btn-primary" data-testid="league-details-edit-link">
-                        Edit League
-                    </Link>
-                ) : (
-                    <button disabled className="btn btn-secondary opacity-50" data-testid="league-details-edit-button" title="Edit option when owner">
-                        Edit League (owner only)
-                    </button>
-                )}
+                <EditLeagueLink
+                    createdBy={leagueConfigurationData.createdBy}
+                    editHref={`/league/${showStatus}/${showNameAndSeason}/configuration`}
+                />
             </div>
         </div>
     );
