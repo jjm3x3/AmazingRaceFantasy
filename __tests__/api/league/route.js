@@ -11,7 +11,7 @@ import { POST } from "@/app/api/league/route.ts";
 
 let testAuthData = {}
 let happyPathRequest = {}
-const leagueConfigKey = "some_show_name:and_season_1";
+const leagueConfigKey = "survivor:47";
 
 const getPayloadMock = jest.fn().mockImplementation(()=> {
     return testAuthData
@@ -500,7 +500,7 @@ describe("POST (unit tests)", () => {
 
     it("should return a 400 when leagueKey is invalid because it has spaces", async () => {
         // Aarrange
-        happyPathRequest.leagueKey = "some_show _name:and_season_1";
+        happyPathRequest.leagueKey = "survivor :47";
         const request = {
             cookies: {
                 get: jest.fn().mockImplementation(()=> {
@@ -526,7 +526,7 @@ describe("POST (unit tests)", () => {
 
     it("should return a 400 when leagueKey is invalid because it has '*'", async () => {
         // Aarrange
-        happyPathRequest.leagueKey = "some_show_name:and_season_1:*";
+        happyPathRequest.leagueKey = "survivor:47:*";
         const request = {
             cookies: {
                 get: jest.fn().mockImplementation(()=> {
@@ -548,6 +548,77 @@ describe("POST (unit tests)", () => {
         const rawBody = await response.body.getReader().read()
         const bodyString = new TextDecoder().decode(rawBody.value)
         expect(bodyString).toContain("leagueKey");
+    });
+
+    it.each([
+        ["has no colon or season", "survivor"],
+        ["has an empty season", "survivor:"],
+        ["has a non-numeric season", "survivor:undefined"],
+        ["has a season with a trailing letter", "survivor:47a"],
+        ["has a season with a leading letter", "survivor:s47"],
+        ["has an extra segment", "survivor:47:1"],
+        ["has an empty extra segment", "survivor:47:"],
+        ["has a double colon", "survivor::47"],
+        ["has no show name", ":47"],
+        ["is only a colon", ":"],
+        ["is empty", ""],
+        ["uses a hyphen instead of a colon", "survivor-47"],
+        ["has a negative season", "survivor:-47"],
+        ["has a decimal season", "survivor:4.7"],
+        ["has a space before the season", "survivor: 47"],
+        ["has a trailing space", "survivor:47 "],
+        ["has a trailing newline", "survivor:47\n"],
+        ["has a wildcard season", "survivor:*"],
+        ["has a wildcard in the season", "survivor:4*"],
+        ["has a wildcard show name", "*:47"],
+        ["has non-ascii digits in the season", "survivor:\u0664\u0667"],
+        ["is a number instead of a string", 47],
+        ["is an array", ["survivor:47"]]
+    ])("should return a 400 and not write when leagueKey %s", async (_description, invalidLeagueKey) => {
+        // Arrange
+        happyPathRequest.leagueKey = invalidLeagueKey;
+        const request = {
+            cookies: {
+                get: jest.fn().mockImplementation(()=> {
+                    return validSessionCookie
+                })
+            },
+            json: jest.fn().mockImplementation(async () => {
+                return happyPathRequest
+            })
+        };
+
+        // Act
+        const response = await POST(request);
+
+        // Assert
+        expect(response.status).toEqual(400);
+        const rawBody = await response.body.getReader().read()
+        const bodyString = new TextDecoder().decode(rawBody.value)
+        expect(bodyString).toContain("leagueKey");
+        expect(writeLeagueConfigurationData).not.toHaveBeenCalled();
+    });
+
+    it.each(["amazing_race:38", "big_brother:28", "survivor:1"])("should accept leagueKey %s", async (validLeagueKey) => {
+        // Arrange
+        happyPathRequest.leagueKey = validLeagueKey;
+        const request = {
+            cookies: {
+                get: jest.fn().mockImplementation(()=> {
+                    return validSessionCookie
+                })
+            },
+            json: jest.fn().mockImplementation(async () => {
+                return happyPathRequest
+            })
+        };
+
+        // Act
+        const response = await POST(request);
+
+        // Assert
+        expect(response.status).toEqual(200);
+        expect(writeLeagueConfigurationData).toHaveBeenCalledWith(`league_configuration:active:${validLeagueKey}`, expect.anything());
     });
 
     it("should call writeLeagueConfigurationData with expected key", async () => {

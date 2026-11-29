@@ -9,7 +9,7 @@ import { PUT } from "@/app/api/league/[leagueId]/route.ts";
 
 const ourUserId = "ourUserId67C20C65-064D-444C-9AC0-DB5E14A38863";
 const validSessionCookie = { name: "session", value: "header.payload.signature" };
-const leagueId = "some_show_name:and_season_1";
+const leagueId = "survivor:47";
 const storedLeagueConfigurationKey = `league_configuration:active:${leagueId}`;
 
 let happyPathRequest = {};
@@ -234,9 +234,15 @@ describe("PUT (unit tests)", () => {
     });
 
     it.each([
-        ["has a space", "some show:1"],
-        ["has a '*'", "some_show:*"],
-        ["is empty", ""]
+        ["has a space", "survivor :1"],
+        ["has a '*'", "survivor:*"],
+        ["is empty", ""],
+        ["has no season", "survivor"],
+        ["has an empty season", "survivor:"],
+        ["has a non-numeric season", "survivor:abc"],
+        ["has a season with a trailing letter", "survivor:47a"],
+        ["has an extra segment", "survivor:47:1"],
+        ["has no show name", ":47"]
     ])("should return a 400 when the path leagueId %s", async (_description, invalidLeagueId) => {
         // Act
         const response = await PUT(makeRequest(happyPathRequest), makeContext(invalidLeagueId));

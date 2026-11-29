@@ -28,12 +28,14 @@ const validationPattern = {
         zod: z.string(),
         string: "^[a-zA-Z0-9 ]+$"
     },
+    // <showName>:<showSeason>, e.g. survivor:47. Pages and urls read the season from the part
+    // after the colon, so it must be there and be a number.
     leagueKey: {
-        zod: z.string().regex(/^[a-zA-Z0-9_:]+$/),
-        string: "^[a-zA-Z0-9_:]+$"
+        zod: z.string().regex(/^[a-zA-Z0-9_]+:[0-9]+$/),
+        string: "^[a-zA-Z0-9_]+:[0-9]+$"
     },
     frontend: { // patterns for the frontend only
-        showSeason: "^[0-9]{0,4}$"
+        showSeason: "^[0-9]{1,4}$"
     }
 }
 
