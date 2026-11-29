@@ -556,10 +556,8 @@ describe("POST (unit tests)", () => {
         ["has a non-numeric season", "survivor:undefined"],
         ["has a season with a trailing letter", "survivor:47a"],
         ["has a season with a leading letter", "survivor:s47"],
-        ["has an extra segment", "survivor:47:1"],
-        ["has an empty extra segment", "survivor:47:"],
-        ["has a double colon", "survivor::47"],
-        ["has no show name", ":47"],
+        ["ends with a colon after the season", "survivor:47:"],
+        ["has letters after the last colon", "survivor:47:a"],
         ["is only a colon", ":"],
         ["is empty", ""],
         ["uses a hyphen instead of a colon", "survivor-47"],
@@ -571,6 +569,8 @@ describe("POST (unit tests)", () => {
         ["has a wildcard season", "survivor:*"],
         ["has a wildcard in the season", "survivor:4*"],
         ["has a wildcard show name", "*:47"],
+        ["has nothing before the colon", ":47"],
+        ["has a space in the show name", "sur vivor:47"],
         ["has non-ascii digits in the season", "survivor:\u0664\u0667"],
         ["is a number instead of a string", 47],
         ["is an array", ["survivor:47"]]
@@ -599,7 +599,7 @@ describe("POST (unit tests)", () => {
         expect(writeLeagueConfigurationData).not.toHaveBeenCalled();
     });
 
-    it.each(["amazing_race:38", "big_brother:28", "survivor:1"])("should accept leagueKey %s", async (validLeagueKey) => {
+    it.each(["amazing_race:38", "big_brother:28", "survivor:1", "survivor:47:1", "some:other:prefix:47", "survivor::47"])("should accept leagueKey %s", async (validLeagueKey) => {
         // Arrange
         happyPathRequest.leagueKey = validLeagueKey;
         const request = {

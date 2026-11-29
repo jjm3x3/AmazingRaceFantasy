@@ -236,13 +236,14 @@ describe("PUT (unit tests)", () => {
     it.each([
         ["has a space", "survivor :1"],
         ["has a '*'", "survivor:*"],
+        ["has a wildcard show name", "*:47"],
+        ["has nothing before the colon", ":47"],
         ["is empty", ""],
         ["has no season", "survivor"],
         ["has an empty season", "survivor:"],
         ["has a non-numeric season", "survivor:abc"],
         ["has a season with a trailing letter", "survivor:47a"],
-        ["has an extra segment", "survivor:47:1"],
-        ["has no show name", ":47"]
+        ["has letters after the last colon", "survivor:47:a"]
     ])("should return a 400 when the path leagueId %s", async (_description, invalidLeagueId) => {
         // Act
         const response = await PUT(makeRequest(happyPathRequest), makeContext(invalidLeagueId));
