@@ -8,6 +8,8 @@ interface SurvivorFinish {
     placement?: string
     day?: number
     isEmptyRow: boolean
+    // placement and day cells are rowspan cells of a row above
+    sharesFinishWithRowAbove: boolean
 }
 
 interface RankedSurvivor {
@@ -18,7 +20,7 @@ interface RankedSurvivor {
 }
 
 // col1 and col2 are age and hometown, tribe and finish cells come after
-const FINISH_COLUMNS: (keyof ITableRowData)[] = ["col3", "col4", "col5", "col6", "col7", "col8"];
+const FINISH_COLUMNS = ["col3", "col4", "col5", "col6", "col7", "col8"] as const;
 
 const PLACEMENT_VOCABULARY = [
     "voted out",
@@ -59,7 +61,7 @@ function extractFinish(row: ITableRowData): SurvivorFinish {
 
     if (rightMostIndex < 0) {
         // empty row, every cell is shared with the row above
-        return { name, isEmptyRow: true };
+        return { name, isEmptyRow: true, sharesFinishWithRowAbove: true };
     }
 
     const rightMostCell = cells[rightMostIndex];
@@ -68,30 +70,35 @@ function extractFinish(row: ITableRowData): SurvivorFinish {
         const day = Number(dayMatches[1]);
         const leftCell = rightMostIndex > 0 ? cells[rightMostIndex - 1] : "";
         if (isRecognizedPlacement(leftCell)) {
-            return { name, placement: leftCell, day, isEmptyRow: false };
+            return { name, placement: leftCell, day, isEmptyRow: false, sharesFinishWithRowAbove: false };
         }
         console.warn(`Survivor contestant '${name}' has a 'Day ${day}' cell without a recognized placement to its left: '${leftCell}'`);
-        return { name, day, isEmptyRow: false };
+        return { name, day, isEmptyRow: false, sharesFinishWithRowAbove: false };
     }
 
     if (isRecognizedPlacement(rightMostCell)) {
-        return { name, placement: rightMostCell, isEmptyRow: false };
+        return { name, placement: rightMostCell, isEmptyRow: false, sharesFinishWithRowAbove: false };
     }
 
-    // typically a tribe name, the contestant is still in play
-    return { name, isEmptyRow: false };
+    // Typically a tribe name. If it is the row's last cell, the placement and
+    // day cells are rowspan cells of a row above (a double elimination where
+    // only the finish cells are shared). Otherwise the row has its own empty
+    // finish cells and the contestant is still in play.
+    const isLastCell = row.cellCount !== undefined
+        && FINISH_COLUMNS[rightMostIndex] === `col${row.cellCount}`;
+    return { name, isEmptyRow: false, sharesFinishWithRowAbove: isLastCell };
 }
 
 function fillSharedCells(finishes: SurvivorFinish[]): void {
     let lastDay: number | undefined = undefined;
 
     finishes.forEach((finish, index) => {
-        if (finish.isEmptyRow) {
+        if (finish.sharesFinishWithRowAbove) {
             const rowAbove = finishes[index - 1];
             if (rowAbove?.placement !== undefined) {
                 finish.placement = rowAbove.placement;
                 finish.day = rowAbove.day;
-            } else {
+            } else if (finish.isEmptyRow) {
                 console.warn(`Survivor contestant '${finish.name}' has an empty row with no placement above it to share`);
             }
         }
