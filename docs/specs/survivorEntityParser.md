@@ -47,6 +47,7 @@ One object per row of the Wikipedia contestants table, in table order.
 | `col2` | Partial-row check only |
 | `col3`–`col8` | Tribe, placement and day cells (see "Extraction") |
 | `col1` | Unused |
+| `cellCount` | Optional. How many `td` cells the row really has; used to tell a shared finish from an in-play row (step 2.4) |
 
 Input order matters: rows are in finish order (first out at the top, winner
 at the bottom), and several rules below look at the row above.
@@ -70,7 +71,8 @@ the output.
 ## What the real rows look like
 
 From the `Survivor_47`, `Survivor_49` and `Survivor_50` fixtures in
-[__tests__/fixtures](../../__tests__/fixtures):
+[__tests__/fixtures](../../__tests__/fixtures), plus Survivor 51 rows from the
+live Wikipedia table (no fixture yet, since that season is still airing):
 
 | Row | col3 | col4 | col5 | col6 | col7 | col8 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -82,6 +84,9 @@ From the `Survivor_47`, `Survivor_49` and `Survivor_50` fixtures in
 | Charlie Davis (50) | `Kalo` | `Cila` | | `6th voted out` | | |
 | Chrissy Hofbeck (50) | `Kalo` | `11th & 12th voted out2nd & 3rd jury members` | `Day 16` | | | |
 | Benjamin "Coach" Wade (50) | | | | | | |
+| Kristin Flickinger (51) | `Savu` | `Savu` | `9th & 10th voted out1st & 2nd jury members` | `Day 15` | | |
+| Danny Kilby (51), 5 cells | `Toka` | `Toka` | `Dina` | | | |
+| Cristian Chavez (51), 7 cells | `Savu` | `Savu` | `Dina` | | | |
 | Sam Phalen (47) | `Gata` | `Runner-up` | | | | |
 | Savannah Louie (49) | `Uli` | `Sole Survivor` | | | | |
 
@@ -94,6 +99,12 @@ What this tells us:
   Charlie, Runner-up, Sole Survivor).
 - A completely empty row means **every** cell is shared with the row above,
   placement included (Coach shares Chrissy's double elimination).
+- A row can also share **only** its finish cells: Danny's own tribe cells
+  are there, but his placement and day are Kristin's rowspan cells. In text
+  his row looks like an in-play row such as Cristian's. The difference is
+  that Cristian's row has its own (empty) placement and day cells after the
+  tribe, while Danny's row ends on the tribe cell. Only `cellCount` shows
+  that, because a missing cell and an empty cell both read as `""`.
 - `placement` can have extra text stuck on the end (`…1st jury member`), and
   can name more than one ordinal (`11th & 12th voted out`).
 - Without a placement, the right-most cell is a tribe name, so "right-most
@@ -114,21 +125,26 @@ interface SurvivorFinish {
     name: string            // name || name2
     placement?: string      // raw text, e.g. "8th voted out1st jury member"
     day?: number            // N from "Day N"
+    sharesFinishWithRowAbove: boolean
 }
 ```
 
 Only `col3`–`col8` are scanned (`col1` and `col2` are age and hometown).
 
 1. Find the **right-most non-empty** cell. If there is none, the row is
-   **empty**: no `placement`, no `day` (see step 3).
+   **empty**: no `placement`, no `day`, and it shares its finish with the row
+   above (see step 3).
 2. If it matches `^Day\s*(\d+)$`:
    - `day = N`.
    - The cell to its left is `placement`, if that cell is a recognized
      placement. Otherwise `placement` is missing.
 3. Else if it is a recognized placement: `placement` = that cell, and `day`
    is missing.
-4. Else both are missing (typically a tribe name: the contestant is still in
-   play).
+4. Else both are missing (typically a tribe name). If `cellCount` is given
+   and that cell is the row's last cell (`col3` is cell index 2, so
+   `colN` is the last cell when `N === cellCount`), the row shares its
+   finish with the row above (see step 3). Otherwise the contestant is still
+   in play. Without `cellCount` the row is always still in play.
 
 **Recognized placement** is matched case-insensitively against a closed
 vocabulary: `voted out`, `eliminated`, `medically evacuated`, `quit`,
@@ -151,11 +167,13 @@ If one ever shows up, it still counts as a recognized placement (it contains
 
 Applied in row order, after extraction:
 
-1. **Empty row:** takes the `placement` and `day` of the row above. This
+1. **Shared finish** (an empty row, or a row ending on a tribe cell as in
+   step 2.4): takes the `placement` and `day` of the row above. This
    mirrors the fix for shared status cells in the Amazing Race parser
-   (Amazing Race 37). If the row above has no `placement`, the empty row
-   stays without one and the contestant is still in play. An empty first row
-   is still in play.
+   (Amazing Race 37). If the row above has no `placement`, the row stays
+   without one and the contestant is still in play. A first row is still in
+   play. The row above may itself have taken its finish this way, so a run
+   of shared rows all take the first one's finish.
 2. **Missing `day`:** a row that has a `placement` but no `day` takes the
    `day` of the nearest earlier row that has one. Rows with no `placement`
    never take a day.
@@ -163,6 +181,8 @@ Applied in row order, after extraction:
 Examples:
 - Survivor 50: Coach takes `11th & 12th voted out…` and Day 16 from Chrissy.
   Charlie takes Day 11 from Angelina.
+- Survivor 51: Danny takes `9th & 10th voted out…` and Day 15 from Kristin
+  (#567).
 - Survivor 49: Jeremiah takes Day 6 from Jake. Runner-up and Sole Survivor
   take Day 26 from 2nd runner-up.
 
@@ -247,3 +267,6 @@ Christian → 13, …, Jonathan → 22, Aubry → `Number.MAX_VALUE`.
 The parser logs nothing per row. It calls `console.warn` only when:
 - a `Day N` cell's left neighbor is not a recognized placement, or
 - an empty row has no row above with a `placement` to take.
+
+A row ending on a tribe cell with no `placement` above it does not warn:
+that is normal for in-play contestants whose empty finish cells are shared.

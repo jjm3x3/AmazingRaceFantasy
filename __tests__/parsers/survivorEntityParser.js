@@ -126,6 +126,110 @@ describe("parseSurvivorEntities", () => {
         expect(target.eliminationOrder).toEqual(Number.MAX_VALUE);
     });
 
+    it("should share the row above's placement when a row ends on a tribe cell with no finish cells of its own", () => {
+        // Survivor 51: Danny's row only has his tribe cells. His placement and
+        // day cells are rowspan cells of Kristin's "9th & 10th voted out" row
+        const listOfContestants = [
+            {
+                name: "first of the pair",
+                col1: "49",
+                col2: "Santa Barbara,California",
+                col3: "Savu",
+                col4: "Savu",
+                col5: "9th & 10th voted out1st & 2nd jury members",
+                col6: "Day 15",
+                cellCount: 6
+            },
+            {
+                name: "second of the pair",
+                col1: "30",
+                col2: "London,Ontario",
+                col3: "Toka",
+                col4: "Toka",
+                col5: "Dina",
+                cellCount: 5
+            },
+            {
+                name: "eleventh out",
+                col1: "40",
+                col2: "Charles Town,West Virginia",
+                col3: "Toka",
+                col4: "11th voted out4th jury member",
+                col5: "Day 18",
+                cellCount: 5
+            }
+        ];
+
+        var result = parseSurvivorEntities(listOfContestants);
+
+        expect(result.map(x => [x.teamName, x.isParticipating, x.eliminationOrder])).toEqual([
+            ["first of the pair", false, 1],
+            ["second of the pair", false, 1],
+            ["eleventh out", false, 2]
+        ]);
+    });
+
+    it("should treat a row that ends on a tribe cell followed by its own empty finish cells as still participating", () => {
+        const listOfContestants = [
+            {
+                name: "ninth out",
+                col1: "49",
+                col2: "Santa Barbara,California",
+                col3: "Savu",
+                col4: "9th voted out",
+                col5: "Day 15",
+                cellCount: 5
+            },
+            {
+                name: "still playing",
+                col1: "26",
+                col2: "Salt Lake City,Utah",
+                col3: "Savu",
+                col4: "Dina",
+                col5: "",
+                col6: "",
+                cellCount: 6
+            }
+        ];
+
+        var result = parseSurvivorEntities(listOfContestants);
+
+        const target = result.find(x => x.teamName == "still playing");
+        expect(target.isParticipating).toBe(true);
+        expect(target.eliminationOrder).toEqual(Number.MAX_VALUE);
+    });
+
+    it("should keep a row that ends on a tribe cell in play when the row above has no placement to share", () => {
+        const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+        const listOfContestants = [
+            {
+                name: "still playing",
+                col1: "26",
+                col2: "Salt Lake City,Utah",
+                col3: "Savu",
+                col4: "",
+                col5: "",
+                cellCount: 5
+            },
+            {
+                name: "also still playing",
+                col1: "34",
+                col2: "Richmond,Kentucky",
+                col3: "Savu",
+                cellCount: 3
+            }
+        ];
+
+        var result = parseSurvivorEntities(listOfContestants);
+
+        expect(result.map(x => [x.teamName, x.isParticipating, x.eliminationOrder])).toEqual([
+            ["still playing", true, Number.MAX_VALUE],
+            ["also still playing", true, Number.MAX_VALUE]
+        ]);
+        expect(warnSpy).not.toHaveBeenCalled();
+        warnSpy.mockRestore();
+    });
+
     it("should not read an ordinal out of a 2nd runner-up placement", () => {
         const listOfContestants = [
             {
