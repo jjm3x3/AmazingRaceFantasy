@@ -13,7 +13,7 @@ between the two.
 parseSurvivorEntities(contestantData: ITableRowData[], parserOptions?: ParserOptions): CompetingEntity[]
 
 interface ParserOptions {
-    dayOverrides?: number[]   // see step 5
+    dayOverrides?: number[]   // see "5. `day` overrides"
 }
 ```
 
@@ -25,7 +25,7 @@ interface ParserOptions {
   without the field means no options.
 - `parserOptions` and each of its fields are optional. Leaving them out
   gives the behavior without the step that option drives. The only option
-  today is `dayOverrides`; leaving it out (or passing `[]`) skips step 5.
+  today is `dayOverrides`; leaving it out (or passing `[]`) skips "5. `day` overrides".
 - `ParserOptions` is shared by every parser, so it is not Survivor
   specific. It lives in
   [ParserOptions.tsx](../../app/models/ParserOptions.tsx). A parser ignores
@@ -47,7 +47,7 @@ One object per row of the Wikipedia contestants table, in table order.
 | `col2` | Partial-row check only |
 | `col3`–`col8` | Tribe, placement and day cells (see "Extraction") |
 | `col1` | Unused |
-| `cellCount` | Optional. How many `td` cells the row really has; used to tell a shared finish from an in-play row (step 2.4) |
+| `cellCount` | Optional. How many `td` cells the row really has; used to tell a shared finish from an in-play row (rule 4 of "2. Extraction") |
 
 Input order matters: rows are in finish order (first out at the top, winner
 at the bottom), and several rules below look at the row above.
@@ -133,7 +133,7 @@ Only `col3`–`col8` are scanned (`col1` and `col2` are age and hometown).
 
 1. Find the **right-most non-empty** cell. If there is none, the row is
    **empty**: no `placement`, no `day`, and it shares its finish with the row
-   above (see step 3).
+   above (see "3. Filling in shared cells").
 2. If it matches `^Day\s*(\d+)$`:
    - `day = N`.
    - The cell to its left is `placement`, if that cell is a recognized
@@ -143,7 +143,7 @@ Only `col3`–`col8` are scanned (`col1` and `col2` are age and hometown).
 4. Else both are missing (typically a tribe name). If `cellCount` is given
    and that cell is the row's last cell (`col3` is cell index 2, so
    `colN` is the last cell when `N === cellCount`), the row shares its
-   finish with the row above (see step 3). Otherwise the contestant is still
+   finish with the row above (see "3. Filling in shared cells"). Otherwise the contestant is still
    in play. Without `cellCount` the row is always still in play.
 
 **Recognized placement** is matched case-insensitively against a closed
@@ -155,7 +155,7 @@ Matching ignores whitespace: the cell text and the vocabulary are compared
 with all whitespace removed, so `Medicallyevacuated` matches
 `medically evacuated`. cheerio's `.text()` joins a cell's lines without a
 separator, so a `Medically<br>evacuated` cell loses its space. The same goes
-for the ordinal pattern in step 4. `placement` itself keeps the raw text.
+for the ordinal pattern in "4. Sort key". `placement` itself keeps the raw text.
 
 A cell that holds both values (e.g. `Runner-upDay 100`) is **not** split.
 Support for that shape is left over from the Big Brother parser this code was
@@ -168,7 +168,7 @@ If one ever shows up, it still counts as a recognized placement (it contains
 Applied in row order, after extraction:
 
 1. **Shared finish** (an empty row, or a row ending on a tribe cell as in
-   step 2.4): takes the `placement` and `day` of the row above. This
+   rule 4 of "2. Extraction"): takes the `placement` and `day` of the row above. This
    mirrors the fix for shared status cells in the Amazing Race parser
    (Amazing Race 37). If the row above has no `placement`, the row stays
    without one and the contestant is still in play. A first row is still in
@@ -199,7 +199,7 @@ Examples:
 - The ordinal pattern is anchored to the start, so `2nd runner-up` is **not**
   an ordinal placement; it takes `previousKey + 0.5`.
 - Rows sharing a placement (Chrissy and Coach) get the same key, and so the
-  same elimination order (step 6).
+  same elimination order (see "6. Elimination order").
 
 Examples:
 - Survivor 49: `1st` → 1, `2nd` → 2, Medevac → 2.5, `3rd` → 3, …,
@@ -226,13 +226,13 @@ of the first of them. A listed day with no group (or a group of one) changes
 nothing. Duplicate days in the list act like one. Days are not checked
 against the table: an override for a day nobody left on is silently a no-op.
 
-The step does not reorder rows, so the stable sort in step 6 keeps the
+The step does not reorder rows, so the stable sort in "6. Elimination order" keeps the
 group in input order, and since days only go up in row order, a group is
 always a run of adjacent rows.
 
 Examples (Survivor 50, `parserOptions: { dayOverrides: [11, 13] }`):
 - Day 11: Angelina (`5th`, key 5) and Charlie (`6th`, Day 11 taken from
-  Angelina in step 3) both get key 5. These were two separate tribal
+  Angelina in "3. Filling in shared cells") both get key 5. These were two separate tribal
   councils on one day (#516).
 - Day 13: Kamilla (`7th`, Day 13), Genevieve (`8th`) and Colby (`9th`), the
   last two taking Day 13 from Kamilla, all get key 7 (the triple
