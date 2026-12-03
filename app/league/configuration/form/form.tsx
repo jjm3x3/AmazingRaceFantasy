@@ -6,7 +6,7 @@ import styles from "./styles.module.scss";
 import TextInput from "@/app/components/baseComponents/components/inputs/text/text";
 import Select from "@/app/components/baseComponents/components/inputs/select/select";
 import Button from "@/app/components/baseComponents/components/button/button";
-import { UNAUTHENTICATED_ERROR_MESSAGE, UNAUTHORIZED_ERROR_MESSAGE, GENERIC_FORM_ERROR_MESSAGE, LEAGUE_NOT_FOUND_ERROR_MESSAGE } from "@/app/dataSources/errorMsgs";
+import { UNAUTHENTICATED_ERROR_MESSAGE, UNAUTHORIZED_ERROR_MESSAGE, GENERIC_FORM_ERROR_MESSAGE, LEAGUE_NOT_FOUND_ERROR_MESSAGE, LEAGUE_ALREADY_EXISTS_ERROR_MESSAGE } from "@/app/dataSources/errorMsgs";
 
 interface FormError {
     status: number,
@@ -87,6 +87,10 @@ export default function LeagueConfigurationForm({ league }: { league?: EditableL
                     break
                 case 404:
                     setErrorMsg(LEAGUE_NOT_FOUND_ERROR_MESSAGE);
+                    break
+                case 409:
+                    // on edit, a 409 means duplicate stored configurations, not a clashing new league
+                    setErrorMsg(isEditing ? GENERIC_FORM_ERROR_MESSAGE : LEAGUE_ALREADY_EXISTS_ERROR_MESSAGE);
                     break
                 default:
                     setErrorMsg(GENERIC_FORM_ERROR_MESSAGE);

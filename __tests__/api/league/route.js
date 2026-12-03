@@ -6,7 +6,7 @@ jest.mock("google-auth-library");
 jest.mock("../../../app/dataSources/dbFetch");
 import * as sessionModule from "../../../app/api/session/session";
 import { OAuth2Client } from "google-auth-library";
-import { writeLeagueConfigurationData, getUser } from "@/app/dataSources/dbFetch";
+import { writeLeagueConfigurationData, getUser, getAllKeys } from "@/app/dataSources/dbFetch";
 import { POST } from "@/app/api/league/route.ts";
 
 let testAuthData = {}
@@ -62,6 +62,10 @@ beforeEach(() => {
         return Promise.resolve({
             role: "showAdmin"
         });
+    });
+
+    getAllKeys.mockImplementation(() => {
+        return Promise.resolve([]);
     });
 
 });
@@ -646,6 +650,46 @@ describe("POST (unit tests)", () => {
             `league_configuration:${happyPathRequest.leagueStatus}:${happyPathRequest.leagueKey}`,
             expect.anything());
     })
+
+    it("should look up preexisting league configurations under any status for the league key", async () => {
+        // Arrange
+        const request = {
+            cookies: {
+                get: jest.fn().mockImplementation(()=> validSessionCookie)
+            },
+            json: jest.fn().mockImplementation(async () => happyPathRequest)
+        };
+
+        // Act
+        await POST(request);
+
+        // Assert
+        expect(getAllKeys).toHaveBeenCalledTimes(1);
+        expect(getAllKeys).toHaveBeenCalledWith(`league_configuration:*:${happyPathRequest.leagueKey}`);
+    });
+
+    it.each([
+        ["the same status", "active"],
+        ["a different status", "archive"]
+    ])("should return a 409 without writing when a league with that key already exists under %s", async (_description, existingStatus) => {
+        // Arrange
+        getAllKeys.mockImplementation(() => {
+            return Promise.resolve([`league_configuration:${existingStatus}:${happyPathRequest.leagueKey}`]);
+        });
+        const request = {
+            cookies: {
+                get: jest.fn().mockImplementation(()=> validSessionCookie)
+            },
+            json: jest.fn().mockImplementation(async () => happyPathRequest)
+        };
+
+        // Act
+        const response = await POST(request);
+
+        // Assert
+        expect(response.status).toEqual(409);
+        expect(writeLeagueConfigurationData).not.toHaveBeenCalled();
+    });
 
     it("should call writeLeagueConfigurationData with a config with a wikiPageUrl", async () => {
         // Arrange
