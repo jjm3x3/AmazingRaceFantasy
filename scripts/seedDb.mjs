@@ -58,11 +58,9 @@ while (nextId != 0) {
 
 async function recreateLeagueData(leagueKeyPrefix, dataRepo) {
 
-    const userCursor = await redis.scan("0", {match: leagueKeyPrefix+"*"})
-
-    for (const aKey of userCursor[1]) { //list of keys
-        redis.del(aKey)
-    }
+    // Finish every delete before writing, since the same keys are often written again below
+    const existingKeys = await getAllKeys(leagueKeyPrefix+"*")
+    await Promise.all(existingKeys.map((aKey) => redis.del(aKey)))
 
     for(const user of dataRepo.CONTESTANT_LEAGUE_DATA) {
         if (user.userId == null) {
@@ -78,6 +76,19 @@ async function recreateLeagueData(leagueKeyPrefix, dataRepo) {
     }
 }
 
+
+async function getAllKeys(pattern) {
+
+    const keys = new Set() // SCAN can return the same key more than once
+    let cursor = "0"
+    do {
+        const [nextCursor, pageKeys] = await redis.scan(cursor, {match: pattern})
+        pageKeys.forEach((aKey) => keys.add(aKey))
+        cursor = nextCursor
+    } while (cursor != 0)
+
+    return [...keys]
+}
 
 async function _recreateLeagueConfigurationData(leagueConfigurationKey, dataRepo) {
 

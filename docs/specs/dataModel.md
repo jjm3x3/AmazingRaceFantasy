@@ -3,7 +3,7 @@
 Issue: [#562 Document our data model (keyspaces)](https://github.com/jjm3x3/AmazingRaceFantasy/issues/562)
 
 Source: [app/dataSources/dbFetch.tsx](../../app/dataSources/dbFetch.tsx), [scripts/](../../scripts/)
-Tests: none for `dbFetch.tsx` itself; callers mock it in [__tests__/api/](../../__tests__/api/) and [__tests__/utils/pages.js](../../__tests__/utils/pages.js)
+Tests: [__tests__/dataSources/dbFetch.js](../../__tests__/dataSources/dbFetch.js) covers the `SCAN` lookups; callers mock `dbFetch.tsx` in [__tests__/api/](../../__tests__/api/) and [__tests__/utils/pages.js](../../__tests__/utils/pages.js)
 
 This is the **current** data model: every key space in the database, the
 shape of its values, and which code reads and writes it. The choices behind
@@ -18,6 +18,12 @@ reached through `@upstash/redis` with `KV_REST_API_URL` and
 `json.get` and written with `json.set(key, "$", …)`. There are no Redis
 hashes, sets, lists, TTLs or secondary indexes; lookups are either a point
 read by full key or a `SCAN` with a `match` pattern.
+
+One `SCAN` call returns only one page of keys. A page can be empty while
+later pages still have matches, and a key can be returned more than once.
+So every lookup must follow the cursor until it comes back as `"0"` (an
+existence check can stop at its first match), and code that needs each key
+once must remove repeats. App code gets both from `getAllKeys`.
 
 | Key space | Pattern | Example | Holds |
 | --- | --- | --- | --- |
@@ -111,9 +117,9 @@ Readers and writers:
 
 | Code | Access | How |
 | --- | --- | --- |
-| `scoring`, `contestants`, `league-standing` pages | Read all for a league | `getContestantData(contestantLeagueDataKeyPrefix)` → one `SCAN` with that pattern, then `json.get` per key |
-| `getShowPages` | Exists check | `hasContestantData("<league key>:*")` → one `SCAN`; hides the Scoring and League Standing links when it finds nothing. Builds the pattern from the configuration key, not from `contestantLeagueDataKeyPrefix`. |
-| `scripts/seedDb.mjs` | Replace | For each league file in `app/leagueData/*.js`: `DEL` every key matching `<league key>:*`, then `json.set <league key>:<userId>` per entry in `CONTESTANT_LEAGUE_DATA`. Entries without `userId` are skipped. |
+| `scoring`, `contestants`, `league-standing` pages | Read all for a league | `getContestantData(contestantLeagueDataKeyPrefix)` → `getAllKeys` with that pattern (all pages), then `json.get` per key |
+| `getShowPages` | Exists check | `hasContestantData("<league key>:*")` → `SCAN`, page by page until the first match; hides the Scoring and League Standing links when no page has one. Builds the pattern from the configuration key, not from `contestantLeagueDataKeyPrefix`. |
+| `scripts/seedDb.mjs` | Replace | For each league file in `app/leagueData/*.js`: find every key matching `<league key>:*` (all pages), `DEL` them all and wait for that to finish, then `json.set <league key>:<userId>` per entry in `CONTESTANT_LEAGUE_DATA`. Entries without `userId` are skipped. |
 
 No API route writes contestant data. It comes from the Google Form →
 Google Sheet → hand-edited `app/leagueData/*.js` → `npm run seed:dev` / `seed:prod`.
@@ -178,11 +184,6 @@ The code mostly matches this spec; these are the places it still falls short.
   name, so they share the root namespace with `user:`, `internal_user:` and
   `league_configuration:`. A show named `user` or `league_configuration`
   would collide, and `validationPattern.leagueKey` does not stop that.
-- **Contestant lookups read one `SCAN` page.** `getContestantData` and
-  `hasContestantData` use the first `SCAN` page only, while `getAllKeys`
-  follows the cursor. As the database grows, a league's contestants may be
-  split across pages and some missed. This is inferred from the code, not
-  reproduced.
 - **Status is part of the configuration key.** Changing status is a
   delete-and-write, and old URLs 404. A league can also end up under both
   statuses: `POST /api/league` does not check for the league key under the
