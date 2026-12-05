@@ -9,6 +9,10 @@ description: Create a Storybook story and docs.mdx for a React component in the 
 
 This skill provides a design system for the agent to use when rendering components. It creates a story for Storybook based on the template `.agents/skills/design-system/testComponent.stories.tsx` and documentation based on the template `.agents/skills/design-system/docs.mdx`.
 
+## File locations
+
+Save the stories file and `docs.mdx` in the same folder as the component, under `app/components/baseComponents/` (for example, `app/components/baseComponents/components/button/` or `app/components/baseComponents/components/inputs/select/`). Storybook only loads stories and docs from `app/components/baseComponents/` (see `.storybook/main.ts`), so files saved anywhere else will not appear. If the component lives outside that folder, stop and ask the user whether it should be moved into `app/components/baseComponents/` first.
+
 ## Instructions
 
 1. Create a new stories file for the mentioned React component (such as testComponent.tsx). This should be named in the following format: [component-name].stories.tsx. This file should export a default object with the component's metadata and at least one story that renders the component with some example props.
