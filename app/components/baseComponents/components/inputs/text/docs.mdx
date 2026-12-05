@@ -1,0 +1,54 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+
+import * as TextInput from './text.stories';
+
+<Meta name="Docs" of={TextInput} />
+
+# Text Input Component
+
+The Text Input component is a labeled single-line text field that checks its value against a validation pattern as the user types.
+
+## Overview
+
+This component renders a label and a text input. When a non-empty value does not match `validationPattern`, the input gets a red border, an error icon, and an error message below it. An empty value is never shown as an error; use `isRequired` so the browser's form validation catches it instead.
+
+A `defaultValue` is checked on first render, so stored data that no longer matches the pattern shows as an error right away.
+
+To let a parent form track whether it can be submitted, pass `updateFormValidation` together with `getFormValidity`. On every change the component calls `getFormValidity` and passes the result to `updateFormValidation`.
+
+## Props
+
+<Controls of={TextInput.Default} />
+
+## Usage
+
+```tsx
+import { TextInput } from '@/app/components/baseComponents';
+
+const formRef = useRef<HTMLFormElement>(null);
+const [isFormValid, setIsFormValid] = useState(false);
+
+<form ref={formRef}>
+  <TextInput
+    label="Show Season"
+    placeholder="example: 27"
+    id="showSeason"
+    isRequired={true}
+    validationPattern="^[0-9]+$"
+    updateFormValidation={setIsFormValid}
+    getFormValidity={() => formRef.current!.checkValidity()}
+  />
+</form>
+```
+
+## Example
+
+<Canvas of={TextInput.Default} />
+
+### Invalid value
+
+<Canvas of={TextInput.Invalid} />
+
+### Disabled
+
+<Canvas of={TextInput.Disabled} />

@@ -9,7 +9,6 @@ const componentsRoot = "app/components/baseComponents/components";
 const exceptions = new Set([
     "errorMessage",
     "inputs/checkboxToggle",
-    "inputs/text",
     "table"
 ]);
 
