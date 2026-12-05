@@ -86,4 +86,34 @@ describe("Table", () => {
         expect(footerCells).toHaveLength(1);
         expect(footerCells[0]).toHaveTextContent("Total");
     });
+
+    it("should only use the default class when no tableClassName is passed", () => {
+        const mockTableData = {
+            columnNames: [
+                { key: "name", value: "Name" }
+            ],
+            rows: [
+                { name: "Test" }
+            ]
+        };
+
+        const { getByRole } = render(<Table tableData={mockTableData} />);
+
+        expect(getByRole("table")).toHaveAttribute("class", "table");
+    });
+
+    it("should add tableClassName after the default class", () => {
+        const mockTableData = {
+            columnNames: [
+                { key: "name", value: "Name" }
+            ],
+            rows: [
+                { name: "Test" }
+            ]
+        };
+
+        const { getByRole } = render(<Table tableData={mockTableData} tableClassName="w-full" />);
+
+        expect(getByRole("table")).toHaveAttribute("class", "table w-full");
+    });
 });

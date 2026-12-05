@@ -19,6 +19,8 @@ Save the stories file and `docs.mdx` in the same folder as the component, under 
 
 2. Create a new documentation file for the mentioned React component (such as testComponent.tsx). This documentation file should be named "docs.mdx". This file should include a title, an overview of the component, a "Props" section that renders a Controls block for the default story (such as `<Controls of={TestComponent.Default} />`, with `Controls` imported from `@storybook/addon-docs/blocks`) instead of a hand-written list of props, so each prop's description should be set in the story's `argTypes`, usage instructions, and a section titled "Example" and Canvas block with the component.
 
+3. Run `npm run build:design-system` and confirm it finishes without errors. This rebuilds the design system served at `/design-system` and catches stories or `docs.mdx` files that don't compile. Fix any errors before you finish.
+
 ## Existing stories and documentation
 
 If the component already has a stories file or `docs.mdx`, do not overwrite them. Instead:
@@ -26,3 +28,4 @@ If the component already has a stories file or `docs.mdx`, do not overwrite them
 1. Compare them with the templates and these instructions.
 2. Show the user the changes you recommend (for example, missing `argTypes` descriptions, a Props section that is not a Controls block, or missing sections).
 3. Make the changes only after the user approves them, editing the existing files in place.
+4. Run `npm run build:design-system` and confirm it finishes without errors.

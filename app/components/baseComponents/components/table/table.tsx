@@ -1,6 +1,11 @@
 import { TableData, TableRowItem, TableFooterItem }  from "../../models/tableData";
 import styles from "./table.module.scss";
 
+export interface TableProps {
+    tableData: TableData,
+    tableClassName?: string
+}
+
 const getTableRow = ({columnNames, tableRow}:{ columnNames: TableRowItem[], tableRow: TableRowItem })=> {
     return <tr className={styles.tableRow} key={`tableRow-${tableRow.name}`}>{
         columnNames.map((columnValue, index) => {
@@ -9,7 +14,7 @@ const getTableRow = ({columnNames, tableRow}:{ columnNames: TableRowItem[], tabl
     }</tr>;
 };
 
-export default function Table({tableData, tableClassName}:{ tableData: TableData, tableClassName?:string }){
+export default function Table({tableData, tableClassName}: TableProps){
     let headerRow;
     if(tableData.columnNames){
         const columnHeaderItem = tableData.columnNames.map((columnValue: TableRowItem, index: number) => {
@@ -34,7 +39,7 @@ export default function Table({tableData, tableClassName}:{ tableData: TableData
             </td>);
         footerRow = <tfoot><tr>{footerContent}</tr></tfoot>;
     }
-    const classes = [styles.table, tableClassName].join(" ");
+    const classes = [styles.table, tableClassName].filter(Boolean).join(" ");
     return (
         <table className={classes}>
             {tableData.caption && <caption>{tableData.caption}</caption>}

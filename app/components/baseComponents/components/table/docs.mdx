@@ -1,0 +1,61 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+
+import * as TableStories from './table.stories';
+
+<Meta name="Docs" of={TableStories} />
+
+# Table
+
+Table displays rows of data in labeled columns.
+
+## Overview
+
+The `Table` component renders an HTML table from a single `tableData` object. Each entry in `columnNames` becomes a header cell, and each row shows the row's value for that column's `key`. It can also show a caption above the table and a footer row, where each footer cell can span several columns.
+
+Use it for tabular data such as league standings. Pass `tableClassName` to adjust the table's layout, for example its width, from the page that uses it. The class names are added after the table's default styles. When `tableClassName` is left out, the table uses only its default styles.
+
+The props are typed by the `TableProps` interface exported from `table.tsx`. The shape of `tableData` is the `TableData` interface in `app/components/baseComponents/models/tableData.tsx`.
+
+## Props
+
+<Controls of={TableStories.Default} />
+
+## Usage
+
+```tsx
+import { Table } from '@/app/components/baseComponents';
+
+<Table
+  tableClassName="w-full"
+  tableData={{
+    caption: 'League standings',
+    columnNames: [
+      { key: 'rank', value: 'Rank' },
+      { key: 'name', value: 'Name' },
+      { key: 'totalScore', value: 'Total Score' },
+    ],
+    rows: [
+      { rank: 1, name: 'Contestant A', totalScore: 120 },
+      { rank: 2, name: 'Contestant B', totalScore: 110 },
+    ],
+    tableFooterContent: [
+      { footerValue: 'Total', cellWidth: 2 },
+      { footerValue: '230', cellWidth: 1 },
+    ],
+  }}
+/>
+```
+
+## Example
+
+### Default
+
+<Canvas of={TableStories.Default} />
+
+### With caption
+
+<Canvas of={TableStories.WithCaption} />
+
+### With footer
+
+<Canvas of={TableStories.WithFooter} />
