@@ -8,8 +8,7 @@ const componentsRoot = "app/components/baseComponents/components";
 // Component folders that predate this check. Remove an entry once its story and docs.mdx exist.
 const exceptions = new Set([
     "errorMessage",
-    "inputs/checkboxToggle",
-    "table"
+    "inputs/checkboxToggle"
 ]);
 
 function findComponentFolders(folder) {
