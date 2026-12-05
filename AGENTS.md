@@ -24,4 +24,4 @@ You can also run the skill directly:
 - Claude Code: `/design-system <component>` (for example, `/design-system select`).
 - GitHub Copilot and other agents: ask for the design-system skill by name, for example "Use the design-system skill to document the Select component."
 
-`npm run check:design-system` fails when a component folder in `app/components/baseComponents/components/` is missing a `*.stories.tsx` or `docs.mdx`. It runs in the pre-commit hook.
+`npm run check:design-system` fails when a component folder in `app/components/baseComponents/components/` is missing a `*.stories.tsx` or `docs.mdx`. It runs in CI.
