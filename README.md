@@ -6,6 +6,7 @@ X Factor League provides a space to create fantasy leagues for reality game show
 
 1. [Getting Started](#getting-started)
     1. [Commands](#commands)
+    1. [Design System](#design-system)
     1. [Seeding the Database](#seeding-db)
     1. [Operational Notes](#operational-notes)
 1. [Using The Site](#using-the-site)
@@ -36,11 +37,24 @@ S3_BUCKET_NAME="league-data-nonprod-backup"
 
 ### Commands
 <a name="commands"></a>
-- `npm run dev`: Runs the development server. The development URL is [http://localhost:3000](http://localhost:3000).
+- `npm run dev`: Builds the design system, then runs the development server. The development URL is [http://localhost:3000](http://localhost:3000).
 - `npm run seed:dev`: Seeds the Redis development database. You will need development credentials. Ask [@jjm3x3] (https://github.com/jjm3x3) for help. Read [seeding the db](#seeding-the-db) for more information.
 - `npm run seed:prod`: Seeds the Redis production database. You will need production credentials. Ask [@jjm3x3] (https://github.com/jjm3x3) for help. Read [seeding the db](#seeding-the-db) for more information.
 - `npm run test`: Runs the unit tests for the app. These tests are written in Jest.
 - `npm run lint`: Runs our linter, built in ESLint. If you want to autofix the problems, run `npm run lint:fix`.
+- `npm run storybook`: Runs the design system with live reload at [http://localhost:6006](http://localhost:6006). Read [design system](#design-system) for more information.
+- `npm run build:design-system`: Rebuilds the design system that the app serves at `/design-system`.
+
+### Design System
+<a name="design-system"></a>
+
+The design system is a [Storybook](https://storybook.js.org/) of the components in `app/components/baseComponents/`, with a docs page and stories for each one.
+
+**Viewing it:** the app serves the design system at `/design-system`, both locally ([http://localhost:3000/design-system](http://localhost:3000/design-system)) and on Vercel production and preview deploys. `npm run dev` and `npm run build` both build it first, into `public/design-system/`. That folder is generated, so it's gitignored.
+
+**Working on it:** the copy at `/design-system` doesn't update while you edit. To see changes to components, stories or `docs.mdx` files as you make them, run `npm run storybook` and open [http://localhost:6006](http://localhost:6006). To refresh `/design-system` without restarting the dev server, run `npm run build:design-system`.
+
+The Storybook config is in `.storybook/`. See "Design system components" in `AGENTS.md` for the stories and docs every component needs.
 
 
 ### Seeding The DB
