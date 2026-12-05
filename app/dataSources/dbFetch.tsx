@@ -19,7 +19,9 @@ export interface ILeagueConfigurationData {
     competitingEntityName: string,
     contestantLeagueDataKeyPrefix: string,
     createdBy?: string,
-    parserOptions?: ParserOptions
+    parserOptions?: ParserOptions,
+    // Id of this league's form, stored at `form:<formId>`; missing when the league has no form
+    formId?: string
 }
 
 export interface GoogleUserData {
