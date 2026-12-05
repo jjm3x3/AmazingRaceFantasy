@@ -18,7 +18,8 @@
     "seed:env": "node scripts/seedDb.mjs",
     "prepare": "./node_modules/.bin/husky",
     "storybook": "./node_modules/.bin/storybook dev -p 6006",
-    "build-storybook": "./node_modules/.bin/storybook build"
+    "build-storybook": "./node_modules/.bin/storybook build",
+    "check:design-system": "node scripts/checkDesignSystemDocs.mjs"
   },
   "engines": {
     "node": "^22.16.0"
