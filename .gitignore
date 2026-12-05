@@ -40,3 +40,6 @@ next-env.d.ts
 storybook-static
 
 .claude
+
+# design system build served at /design-system (npm run build:design-system)
+/public/design-system

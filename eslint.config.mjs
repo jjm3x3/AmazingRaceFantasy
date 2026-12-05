@@ -7,6 +7,9 @@ import tseslint from "typescript-eslint";
 import pluginReactConfig from "eslint-plugin-react/configs/recommended.js";
 
 export default [{
+    // Generated design system builds (npm run build:design-system / build-storybook)
+    ignores: ["public/design-system/", "storybook-static/"]
+}, {
     ignores: [".next", "node_modules"],
     settings: {
         react: {
