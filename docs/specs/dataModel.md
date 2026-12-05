@@ -36,7 +36,7 @@ once must remove repeats. App code gets both from `getAllKeys`.
 | Contestant league data | `<league key>:<contestant userId>` | `survivor:49:4E1B7C2A-93D5-4F08-B6A1-2C7E9F05D3B8` | One player's ranking in one league |
 | Google user | `user:<googleUserId>` | `user:1234567890` | Maps a Google account to an internal user id |
 | Internal user | `internal_user:<userId>` | `internal_user:7f9c…` | A user's role |
-| Form (planned) | `form:<form id>` | `form:0b8e4d6a-…` | Links an unguessable form id to the league it serves |
+| Form (planned) | `form:<formId>` | `form:0b8e4d6a-…` | Links an unguessable formId to the league it serves |
 
 ```mermaid
 erDiagram
@@ -60,7 +60,7 @@ seeded contestants predate accounts; see "Decisions".
 | URL slug | `big-brother-28` | League key with `_` and `:` turned into `-` (`getUrlParams`). Not stored. |
 | googleUserId | `1234567890` | Google's `sub` claim from the ID token. |
 | userId | `7f9c2b1e-…` | Internal user id, a `randomUUID()` made at account creation. It is the session cookie's `sub`. |
-| form id | `0b8e4d6a-…` | A `randomUUID()` made when a league's form is created. Names the form's page, so it must not be derivable from the league. |
+| formId | `0b8e4d6a-…` | A `randomUUID()` made when a league's form is created. Names the form's page, so it must not be derivable from the league. |
 
 ## League configuration
 
@@ -85,7 +85,7 @@ Value (`ILeagueConfigurationData`):
 | `contestantLeagueDataKeyPrefix` | string | `amazing_race:37:*` | `<league key>:*` on create. A `SCAN` pattern, not a literal prefix. |
 | `createdBy` | string, optional | `7f9c2b1e-…` | The creating user's `userId`. Missing on leagues seeded before the create page existed. |
 | `parserOptions` | `ParserOptions`, optional | `{ "dayOverrides": [3, 7] }` | Set by hand only. Passed unchanged to the wiki parser. |
-| `formId` | string, optional | `0b8e4d6a-…` | Planned. The league's form id, pointing at `form:<formId>`. To be set on create ([#577](https://github.com/jjm3x3/AmazingRaceFantasy/issues/577)) and removed on archive ([#579](https://github.com/jjm3x3/AmazingRaceFantasy/issues/579)). Missing on leagues without a form. |
+| `formId` | string, optional | `0b8e4d6a-…` | Planned. The league's formId, pointing at `form:<formId>`. To be set on create ([#577](https://github.com/jjm3x3/AmazingRaceFantasy/issues/577)) and removed on archive ([#579](https://github.com/jjm3x3/AmazingRaceFantasy/issues/579)). Missing on leagues without a form. |
 
 `ParserOptions` (`app/models/ParserOptions.tsx`):
 
@@ -171,10 +171,10 @@ Readers and writers:
 
 ## Form (planned)
 
-Key: `form:<form id>`, e.g. `form:0b8e4d6a-2f1c-4c7e-9a35-6d0b1e8f4a27`.
+Key: `form:<formId>`, e.g. `form:0b8e4d6a-2f1c-4c7e-9a35-6d0b1e8f4a27`.
 
 A league's form page, where players submit their rankings, is reached by
-its form id rather than by the league's slug. The id is random, so the page
+its formId rather than by the league's slug. The id is random, so the page
 can't be found by guessing from the league name. This key space only maps
 that id back to the league.
 
@@ -205,7 +205,7 @@ Readers and writers (none exist yet):
 | Code | Access | Issue |
 | --- | --- | --- |
 | `POST /api/league` | Create: `json.set form:<randomUUID()>`, set `formId` on the new configuration | [#577](https://github.com/jjm3x3/AmazingRaceFantasy/issues/577) |
-| Form page | Read one: `form:<form id>`, then the configuration it names; 404 when either is missing | [#563](https://github.com/jjm3x3/AmazingRaceFantasy/issues/563), [#576](https://github.com/jjm3x3/AmazingRaceFantasy/issues/576) |
+| Form page | Read one: `form:<formId>`, then the configuration it names; 404 when either is missing | [#563](https://github.com/jjm3x3/AmazingRaceFantasy/issues/563), [#576](https://github.com/jjm3x3/AmazingRaceFantasy/issues/576) |
 | `PUT /api/league/[leagueId]` on archive | Delete `form:<formId>`, remove `formId` from the configuration | [#579](https://github.com/jjm3x3/AmazingRaceFantasy/issues/579) |
 | `GET /api/backup` | Backs it up with every other key; no change needed, since the value is JSON | — |
 
@@ -254,7 +254,7 @@ The code mostly matches this spec; these are the places it still falls short.
 2. **Roles:** there is no site admin, so `internal_user:<userId>` documents
    (and their `role`) are added to the database by hand. No code writes them.
 3. **Forms get their own key space.** A form is named by a random id in
-   `form:<form id>`, not by the league key, so its page is not discoverable
+   `form:<formId>`, not by the league key, so its page is not discoverable
    from the league ([#561](https://github.com/jjm3x3/AmazingRaceFantasy/issues/561)).
 4. **The form value is JSON, not a plain string.** A plain `SET` would be
    enough to hold one key, but the backup reads every key with `json.get`
