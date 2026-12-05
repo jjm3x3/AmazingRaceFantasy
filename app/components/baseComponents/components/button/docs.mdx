@@ -1,52 +1,38 @@
-import { Meta, Description, Canvas, Controls } from '@storybook/addon-docs/blocks';
-import * as ButtonStories from './button.stories';
- 
-<Meta name="Docs" of={ButtonStories} />
- 
-# Definition
- 
-Button is a clickable interactive element that triggers a response.
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
 
-Buttons are often used for user actions, such as form submissions and to toggle elements into view.
+import * as ButtonStories from './button.stories';
+
+<Meta name="Docs" of={ButtonStories} />
+
+# Button
+
+Button is a clickable interactive element that triggers a response.
 
 ## Overview
 
-The `Button` component provides a styled interactive control for triggering actions. It supports primary and secondary variants, disabled state, and click event handling.
-
-## Props
- 
-Button has the following properties:
-
-- `text` — The visible label shown on the button.
-- `kind` — The style variant of the button, such as `primary` or `secondary`.
-- `id` — Unique identifier for the button element.
-- `type` — The HTML button type, such as `button`, `submit`, or `reset`.
-- `disabled` — Whether the button is disabled.
-- `clickHandler` — Function called when the button is clicked.
-
-## Usage
- 
-The component comes in different variants such as `primary` and `secondary`. The component can also be disabled. 
+The `Button` component provides a styled interactive control for triggering actions, such as form submissions and toggling elements into view. It supports `primary` and `secondary` variants, a disabled state, and click event handling.
 
 Disabled buttons should never be coded in, but rather set by server responses, such as form submission failure.
- 
+
+## Props
+
+<Controls of={ButtonStories.Default} />
+
+## Usage
+
 ```tsx
 import Button from './button';
 
-export default function Example() {
-  return (
-    <Button
-      id="submit-button"
-      text="Submit"
-      kind="primary"
-      type="submit"
-      disabled={false}
-      clickHandler={() => console.log('Clicked')}
-    />
-  );
-}
+<Button
+  id="submit-button"
+  text="Submit"
+  kind="primary"
+  type="submit"
+  disabled={false}
+  clickHandler={() => console.log('Clicked')}
+/>
 ```
 
 ## Example
 
-<Controls of={ButtonStories.Primary} />
+<Canvas of={ButtonStories.Default} />
