@@ -6,28 +6,24 @@ export interface TableProps {
     tableClassName?: string
 }
 
-const getTableRow = ({columnNames, tableRow}:{ columnNames: TableRowItem[], tableRow: TableRowItem })=> {
-    return <tr className={styles.tableRow} key={`tableRow-${tableRow.name}`}>{
+const getTableRow = ({columnNames, tableRow, rowIndex}:{ columnNames: TableRowItem[], tableRow: TableRowItem, rowIndex: number })=> {
+    return <tr className={styles.tableRow} key={`tableRow-${rowIndex}`}>{
         columnNames.map((columnValue, index) => {
-            return <td key={`tableRow-${tableRow.name}-${columnValue.key}-${index}`} className={styles.tableCell}>{tableRow[columnValue.key]}</td>
+            return <td key={`tableRow-${rowIndex}-${columnValue.key}-${index}`} className={styles.tableCell}>{tableRow[columnValue.key]}</td>
         })
     }</tr>;
 };
 
 export default function Table({tableData, tableClassName}: TableProps){
-    let headerRow;
-    if(tableData.columnNames){
-        const columnHeaderItem = tableData.columnNames.map((columnValue: TableRowItem, index: number) => {
-            return <th className={styles.tableCell} 
-                key={`headerTableCol-${index}`}
-                scope="col">
-                <strong>{columnValue.value}</strong>
-            </th>
-        });
-        headerRow = <thead><tr className={styles.tableHeaderRow}>{columnHeaderItem}</tr></thead>;
-    }
-    const tableRows = tableData.rows.map((tableRow) => {
-        return getTableRow({columnNames: tableData.columnNames, tableRow});
+    const columnHeaderItem = tableData.columnNames.map((columnValue: TableRowItem, index: number) => {
+        return <th className={styles.tableCell} 
+            key={`headerTableCol-${index}`}
+            scope="col">
+            <strong>{columnValue.value}</strong>
+        </th>;
+    });
+    const tableRows = tableData.rows.map((tableRow, rowIndex) => {
+        return getTableRow({columnNames: tableData.columnNames, tableRow, rowIndex});
     });
     let footerRow;
     if(tableData.tableFooterContent){
@@ -43,7 +39,7 @@ export default function Table({tableData, tableClassName}: TableProps){
     return (
         <table className={classes}>
             {tableData.caption && <caption>{tableData.caption}</caption>}
-            {tableData.columnNames && headerRow}
+            <thead><tr className={styles.tableHeaderRow}>{columnHeaderItem}</tr></thead>
             <tbody>
                 {tableRows}
             </tbody>

@@ -116,4 +116,26 @@ describe("Table", () => {
 
         expect(getByRole("table")).toHaveAttribute("class", "table w-full");
     });
+
+    it("should give rows without a name unique keys", () => {
+        const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+        const mockTableData = {
+            columnNames: [
+                { key: "teamName", value: "Team Name" }
+            ],
+            rows: [
+                { teamName: "Team A" },
+                { teamName: "Team B" }
+            ]
+        };
+
+        const { getAllByRole } = render(<Table tableData={mockTableData} />);
+
+        expect(getAllByRole("row")).toHaveLength(3);
+        expect(getAllByRole("cell")[0]).toHaveTextContent("Team A");
+        expect(getAllByRole("cell")[1]).toHaveTextContent("Team B");
+        const consoleErrors = consoleErrorSpy.mock.calls;
+        consoleErrorSpy.mockRestore();
+        expect(consoleErrors).toEqual([]);
+    });
 });
