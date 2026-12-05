@@ -1,19 +1,10 @@
 ---
 name: design-system
-description: This is the design system skill for the agent.
+description: Create a Storybook story and docs.mdx for a React component in the design system. Use when asked to add, document, or write stories for a component.
 ---
 
 # Design System Skill
 
-## Overview
+The full instructions and templates for this skill live in `.agents/skills/design-system/`, shared by every agent tool.
 
-This skill provides a design system for the agent to use when rendering components. It creates a story for Storybook based on the testComponent.stories.tsx file and documentation based on the docs.mdx file.
-
-## Instructions
-
-1. Create a new stories file for the mentioned React component (such as testComponent.tsx). This should be named in the following format: [component-name].stories.tsx. This file should export a default object with the component's metadata and at least one story that renders the component with some example props.
-
-2. Create a new documentation file for the mentioned React component (such as testComponent.tsx). This documentation file should be named "docs.mdx". This file should include a title, an overview of the component, a list of its props, usage instructions, and a section titled "Example" and Canvas block with the component.
-
-## Notes
-If the component you are creating a story and documentation for already has a story and documentation, you should error, not overwrite the existing story and documentation, and ask the user to update the existing story and documentation instead. You should provide recommended updates to the existing story and documentation in this case.
+Read and follow `.agents/skills/design-system/SKILL.md` from the repository root. Use the templates in that folder (`testComponent.tsx`, `testComponent.stories.tsx`, `docs.mdx`).
