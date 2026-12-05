@@ -1,51 +1,70 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
- 
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import Button from "./button";
- 
-const meta = {
-    component: Button,
-} satisfies Meta<typeof Button>;
- 
-export default meta;
-type Story = StoryObj<typeof meta>;
 
-export const Primary: Story = {
+const meta: Meta<typeof Button> = {
+    title: "Button",
+    component: Button,
     argTypes: {
+        text: {
+            control: "text",
+            description: "The visible label shown on the button",
+        },
         kind: {
-            description: "Value can only be `primary` or `secondary`",
             control: "select",
             options: ["primary", "secondary"],
+            description: "The style variant of the button. Value can only be `primary` or `secondary`",
             table: {
-                defaultValue: { 
+                defaultValue: {
                     summary: "primary"
                 }
             }
         },
-        disabled: {
+        id: {
+            control: "text",
+            description: "Unique identifier for the button element",
+        },
+        type: {
+            control: "select",
+            options: ["button", "submit", "reset"],
+            description: "The HTML button type, such as `button`, `submit`, or `reset`",
             table: {
-                defaultValue: { 
+                defaultValue: {
+                    summary: "button"
+                }
+            }
+        },
+        disabled: {
+            control: "boolean",
+            description: "Whether the button is disabled",
+            table: {
+                defaultValue: {
                     summary: "false"
                 }
             }
         },
+        clickHandler: {
+            description: "Function called when the button is clicked",
+        },
     },
+};
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
     args: {
         text: "Test Button",
         kind: "primary",
-        id:"test-btn",
+        id: "test-btn",
         type: "button",
         disabled: false,
-        clickHandler: ()=> {}
+        clickHandler: () => {}
     },
 };
 
 export const Secondary: Story = {
     args: {
-        text: "Test Button",
+        ...Default.args,
         kind: "secondary",
-        id:"test-btn",
-        type: "button",
-        disabled: false,
-        clickHandler: ()=> {}
     },
 };
