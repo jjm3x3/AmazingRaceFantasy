@@ -17,6 +17,8 @@ When I ask you to make changes, commit as you go, following these rules:
 
 When you create or change a component in `app/components/baseComponents/`, use the design-system skill (`.agents/skills/design-system/SKILL.md`) to add or update its `*.stories.tsx` and `docs.mdx` in the same change. Do this even when the request doesn't mention stories or docs.
 
+When you build UI anywhere in the app, use the existing components in `app/components/baseComponents/components/` (for example `Button`, `Select`, `TextInput`, `CheckboxToggle` and `Table`; most are exported from `app/components/baseComponents/index.tsx`) instead of raw HTML elements like `<button>`, `<select>` or `<input>`, or one-off components. If no base component fits, create a new one in `app/components/baseComponents/components/`, with its story and `docs.mdx`, rather than building it inline.
+
 You can also run the skill directly:
 
 - Claude Code: `/design-system <component>` (for example, `/design-system select`).
