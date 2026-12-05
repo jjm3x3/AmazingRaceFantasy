@@ -42,8 +42,7 @@ export async function getContestantData(keyPrefix: string): Promise<IContestantD
         token: process.env.KV_REST_API_TOKEN
     })
 
-    const userCursor = await redis.scan("0", {match: keyPrefix})
-    const userLeagueKeys = userCursor[1] // get's the list of keys in the cursor
+    const userLeagueKeys = await getAllKeys(keyPrefix);
     const userList = []
     for (let i = 0; i < userLeagueKeys.length; i++) {
         const userData: IContestantData | null = await redis.json.get(userLeagueKeys[i])
@@ -63,9 +62,19 @@ export async function hasContestantData(keyPrefix:string): Promise<boolean>  {
         url: process.env.KV_REST_API_URL,
         token: process.env.KV_REST_API_TOKEN
     });
-    const userCursor = await redis.scan("0", {match: keyPrefix});
-    const userLeagueKeys = userCursor[1] // get's the list of keys in the cursor
-    return userLeagueKeys.length > 0 ? true : false;
+
+    // A page can be empty even when later pages have matches, so only a "0" cursor means there are none.
+    // This runs for every league in the nav, so stop at the first match instead of using getAllKeys.
+    let cursor = "0";
+    do {
+        const [nextCursor, keys] = await redis.scan(cursor, {match: keyPrefix});
+        if (keys.length > 0) {
+            return true;
+        }
+        cursor = nextCursor;
+    } while (cursor !== "0");
+
+    return false;
 }
 
 export async function getLeagueConfigurationKeys(): Promise<string[]> {
@@ -182,7 +191,8 @@ export async function getAllKeys(keyPrefix: string): Promise<string[]> {
         cursorStart = allKeysCursor[0];
     }
 
-    return allKeysResults;
+    // SCAN can return the same key more than once
+    return Array.from(new Set(allKeysResults));
 }
 
 export async function getGoogleUser(googleUserId: string): Promise<GoogleUserData | null> {
