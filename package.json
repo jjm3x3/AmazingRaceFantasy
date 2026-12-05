@@ -3,7 +3,7 @@
   "version": "0.4.1",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "npm run build:design-system && next dev",
     "build": "next build",
     "start": "next start",
     "lint": "./node_modules/.bin/eslint -c 'eslint.config.mjs' .",
@@ -19,6 +19,7 @@
     "prepare": "./node_modules/.bin/husky",
     "storybook": "./node_modules/.bin/storybook dev -p 6006",
     "build-storybook": "./node_modules/.bin/storybook build",
+    "build:design-system": "./node_modules/.bin/storybook build --output-dir public/design-system --quiet",
     "check:design-system": "node scripts/checkDesignSystemDocs.mjs"
   },
   "engines": {
