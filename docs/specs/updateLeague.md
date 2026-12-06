@@ -143,9 +143,11 @@ The first one that fails decides the response:
 | --- | --- | --- |
 | 1 | `session` cookie present and a well-formed JWT | 401 |
 | 2 | Cookie decrypts and has a `sub` (user id) | 401 |
-| 3 | Path `leagueId` and body pass validation | 400, naming the first bad property (same wording as `POST`) |
-| 4 | Exactly one key matches `league_configuration:*:<leagueId>` | none: 404, more than one: 409 |
-| 5 | Session user is the stored `createdBy` | 403 |
+| 3 | Path `leagueId` passes validation | 400, naming `leagueId` |
+| 4 | Body is JSON | 400, `request body is not valid JSON` |
+| 5 | Body passes validation | 400, naming the first bad property (same wording as `POST`) |
+| 6 | Exactly one key matches `league_configuration:*:<leagueId>` | none: 404, more than one: 409 |
+| 7 | Session user is the stored `createdBy` | 403 |
 
 Only the owner can update a league. A `showAdmin` role does not let a user
 update leagues they did not create; this is what `PUT /api/league` does
@@ -198,7 +200,8 @@ to compare the session context with the stored `createdBy` on the client.
 
 Endpoint (`__tests__/api/league/[leagueId]/route.js`; the `PUT (unit
 tests)` block moves out of `__tests__/api/league/route.js`):
-- 401: missing cookie, malformed JWT, no `sub`.
+- 401: missing cookie, malformed JWT, no `sub`; none of them read the body.
+- 400: a body that isn't JSON.
 - 400: invalid `leagueId` in the path (space, `*`); each missing or invalid
   body field.
 - 404 / 409 from the key lookup; lookup pattern is

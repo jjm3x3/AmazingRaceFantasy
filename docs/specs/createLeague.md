@@ -89,15 +89,18 @@ The form does not change for #577. It does not show the formId; see
 
 ### Checks, in order
 
-The first one that fails decides the response:
+The first one that fails decides the response. The body is read only after
+the auth checks (1–3) pass, so a caller who isn't allowed in gets a 401 or
+403 whatever they send:
 
 | # | Check | Response |
 | --- | --- | --- |
 | 1 | `session` cookie present and a well-formed JWT | 401 |
 | 2 | Cookie decrypts and has a `sub` (user id) | 401 |
 | 3 | `internal_user:<sub>` exists and its `role` is `showAdmin` | 403 |
-| 4 | Body passes validation | 400, naming the first bad property (`parsingErrorResponse`) |
-| 5 | No key matches `league_configuration:*:<leagueKey>`, under any status | 409 |
+| 4 | Body is JSON | 400, `request body is not valid JSON` |
+| 5 | Body passes validation | 400, naming the first bad property (`parsingErrorResponse`) |
+| 6 | No key matches `league_configuration:*:<leagueKey>`, under any status | 409 |
 
 ### Write
 
@@ -165,6 +168,8 @@ the existing cases:
 - Archived league: the config has no `formId` property.
 - Two creates get different formIds.
 - A `formId` in the request body is ignored (the stored one is generated).
+- 401 and 403 responses don't read the body; a body that isn't JSON gets a
+  400 once the caller is allowed in.
 
 Storage (`__tests__/dataSources/dbFetch.js`):
 - With `formId`: one transaction holding the configuration `json.set` and the
@@ -191,8 +196,6 @@ Unit tests only, against mocks; no new fixtures.
   write atomic. This is unlikely while only show admins create leagues, and
   goes away with a real `leagueId`
   ([updateLeague.md](updateLeague.md#future-work-leagueid)).
-- **The body is parsed before the auth checks.** A request whose body isn't
-  JSON throws, and the request gets a 500 instead of a 401 or 400.
 
 ## Decisions
 
