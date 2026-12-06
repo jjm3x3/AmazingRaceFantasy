@@ -8,6 +8,7 @@ import * as sessionModule from "../../../app/api/session/session";
 import { OAuth2Client } from "google-auth-library";
 import { writeLeagueConfigurationData, getUser, getAllKeys } from "@/app/dataSources/dbFetch";
 import { POST } from "@/app/api/league/route.ts";
+import { invalidJsonBodyErrorMessage } from "@/app/api/errors/messages";
 
 let testAuthData = {}
 let happyPathRequest = {}
@@ -1026,5 +1027,68 @@ describe("POST (unit tests)", () => {
 
         // Assert
         expect(response.status).toEqual(401);
+    });
+
+    describe("reading the body", () => {
+        const invalidJsonRequest = (sessionCookie = validSessionCookie) => ({
+            cookies: {
+                get: jest.fn().mockImplementation(()=> sessionCookie)
+            },
+            json: jest.fn().mockImplementation(async () => {
+                throw new SyntaxError("Unexpected token 'n', \"not json\" is not valid JSON");
+            })
+        });
+
+        it("should return a 401 without reading the body when the session cookie is missing", async () => {
+            // Arrange
+            const request = invalidJsonRequest(null);
+
+            // Act
+            const response = await POST(request);
+
+            // Assert
+            expect(response.status).toEqual(401);
+            expect(request.json).not.toHaveBeenCalled();
+        });
+
+        it("should return a 401 without reading the body when the session cookie has no sub claim", async () => {
+            // Arrange
+            jest.spyOn(sessionModule, "decrypt").mockImplementationOnce(()=> ({ iat: "", exp: "" }));
+            const request = invalidJsonRequest();
+
+            // Act
+            const response = await POST(request);
+
+            // Assert
+            expect(response.status).toEqual(401);
+            expect(request.json).not.toHaveBeenCalled();
+        });
+
+        it("should return a 403 without reading the body when the user is not a show admin", async () => {
+            // Arrange
+            getUser.mockImplementation(() => Promise.resolve({ role: "anybody" }));
+            const request = invalidJsonRequest();
+
+            // Act
+            const response = await POST(request);
+
+            // Assert
+            expect(response.status).toEqual(403);
+            expect(request.json).not.toHaveBeenCalled();
+        });
+
+        it("should return a 400 when the body is not valid JSON", async () => {
+            // Arrange
+            const request = invalidJsonRequest();
+
+            // Act
+            const response = await POST(request);
+
+            // Assert
+            expect(response.status).toEqual(400);
+            expect(await response.json()).toEqual({ error: invalidJsonBodyErrorMessage });
+            expect(getAllKeys).not.toHaveBeenCalled();
+            expect(writeLeagueConfigurationData).not.toHaveBeenCalled();
+        });
     });
 });
