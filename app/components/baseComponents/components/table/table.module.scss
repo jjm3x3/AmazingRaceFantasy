@@ -3,7 +3,7 @@
 .tableCell {
     padding: 0.5rem;
     text-align: left;
-    &:not(.tableHeaderRow:last-child){
+    &:not(:last-child){
         border-right: 1px solid colors.$borderGray;
     }
 }
