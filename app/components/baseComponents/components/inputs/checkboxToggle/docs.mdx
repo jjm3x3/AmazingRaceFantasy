@@ -1,0 +1,46 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+
+import * as CheckboxToggleStories from './checkboxToggle.stories';
+
+<Meta name="Docs" of={CheckboxToggleStories} />
+
+# Checkbox Toggle
+
+Checkbox Toggle is a labeled checkbox for turning a setting on or off.
+
+## Overview
+
+The `CheckboxToggle` component renders a checkbox and a label linked to it by `id`, so clicking the label also toggles the checkbox. Use `checkboxPosition` to show the checkbox to the left or the right of the label.
+
+The checkbox starts unchecked and manages its own checked state. `toggleHandler` is called on every change without the new value, so the parent should keep its own on/off state and flip it in the handler.
+
+Use it for view options such as showing or hiding extra details on a page, for example the elimination status on the contestants page.
+
+## Props
+
+<Controls of={CheckboxToggleStories.Default} />
+
+## Usage
+
+```tsx
+import { CheckboxToggle } from '@/app/components/baseComponents';
+
+const [showEliminationStatus, setShowEliminationStatus] = useState(false);
+
+<CheckboxToggle
+  id="contestant-elimination-status-toggle"
+  labelText="Show Elimination Status"
+  checkboxPosition="left"
+  toggleHandler={() => setShowEliminationStatus(!showEliminationStatus)}
+/>
+```
+
+## Example
+
+### Default
+
+<Canvas of={CheckboxToggleStories.Default} />
+
+### Checkbox on the right
+
+<Canvas of={CheckboxToggleStories.CheckboxOnRight} />
