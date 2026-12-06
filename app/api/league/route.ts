@@ -3,7 +3,7 @@ import validationPattern from "@/app/dataSources/validationPatterns";
 import * as z from "zod/v4";
 import { decrypt } from "@/app/api/session/session";
 import { getAllKeys, getUser, writeLeagueConfigurationData } from "@/app/dataSources/dbFetch";
-import { unauthenticatedErrorMessage, genericUnauthorizedMessage} from "@/app/api/errors/messages";
+import { unauthenticatedErrorMessage, genericUnauthorizedMessage, invalidJsonBodyErrorMessage } from "@/app/api/errors/messages";
 import { parsingErrorResponse } from "@/app/api/errors/responses";
 
 interface decryptionPayload {
@@ -26,7 +26,6 @@ const LeagueConfig = z.object({
 
 export async function POST(request: NextRequest) {
     // check auth
-    const body = await request.json();
     const sessionCookie = request.cookies.get("session");
     if(!sessionCookie || !isWellFormedJwt(sessionCookie.value)){
         return NextResponse.json({"error": unauthenticatedErrorMessage}, {status: 401})
@@ -48,12 +47,19 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({"error": genericUnauthorizedMessage}, {status: 403})
     }
 
-    // validate/sanitize input
-    const bodyResult = LeagueConfig.safeParse(body);
+    // validate/sanitize input, reading the body only once the caller is allowed in
+    let rawBody: unknown;
+    try {
+        rawBody = await request.json();
+    } catch {
+        return NextResponse.json({"error": invalidJsonBodyErrorMessage}, {status: 400});
+    }
+    const bodyResult = LeagueConfig.safeParse(rawBody);
     if (!bodyResult.success) {
         const firstIssue = bodyResult.error.issues[0];
         return parsingErrorResponse(String(firstIssue.path[0]), firstIssue.message);
     }
+    const body = bodyResult.data;
 
     // reject if a league with this key already exists under any status
     const preexistingLeagueConfigurationKeys = await getAllKeys(`league_configuration:*:${body.leagueKey}`);
