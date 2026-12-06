@@ -6,6 +6,7 @@ jest.mock("../../../../app/dataSources/dbFetch");
 import * as sessionModule from "../../../../app/api/session/session";
 import { getAllKeys, getLeagueConfigurationData, updateLeagueConfigurationData } from "@/app/dataSources/dbFetch";
 import { PUT } from "@/app/api/league/[leagueId]/route.ts";
+import { invalidJsonBodyErrorMessage } from "@/app/api/errors/messages";
 
 const ourUserId = "ourUserId67C20C65-064D-444C-9AC0-DB5E14A38863";
 const validSessionCookie = { name: "session", value: "header.payload.signature" };
@@ -327,5 +328,55 @@ describe("PUT (unit tests)", () => {
         // Assert
         expect(response.status).toEqual(401);
         expect(updateLeagueConfigurationData).not.toHaveBeenCalled();
+    });
+
+    describe("reading the body", () => {
+        const invalidJsonRequest = (sessionCookie = validSessionCookie) => ({
+            cookies: {
+                get: jest.fn().mockImplementation(()=> sessionCookie)
+            },
+            json: jest.fn().mockImplementation(async () => {
+                throw new SyntaxError("Unexpected token 'n', \"not json\" is not valid JSON");
+            })
+        });
+
+        it("should return a 401 without reading the body when the session cookie is missing", async () => {
+            // Arrange
+            const request = invalidJsonRequest(null);
+
+            // Act
+            const response = await PUT(request, makeContext());
+
+            // Assert
+            expect(response.status).toEqual(401);
+            expect(request.json).not.toHaveBeenCalled();
+        });
+
+        it("should return a 401 without reading the body when the session cookie has no sub claim", async () => {
+            // Arrange
+            jest.spyOn(sessionModule, "decrypt").mockImplementationOnce(()=> ({ iat: "", exp: "" }));
+            const request = invalidJsonRequest();
+
+            // Act
+            const response = await PUT(request, makeContext());
+
+            // Assert
+            expect(response.status).toEqual(401);
+            expect(request.json).not.toHaveBeenCalled();
+        });
+
+        it("should return a 400 when the body is not valid JSON", async () => {
+            // Arrange
+            const request = invalidJsonRequest();
+
+            // Act
+            const response = await PUT(request, makeContext());
+
+            // Assert
+            expect(response.status).toEqual(400);
+            expect(await readBody(response)).toContain(invalidJsonBodyErrorMessage);
+            expect(getAllKeys).not.toHaveBeenCalled();
+            expect(updateLeagueConfigurationData).not.toHaveBeenCalled();
+        });
     });
 });

@@ -3,7 +3,7 @@ import validationPattern from "@/app/dataSources/validationPatterns";
 import * as z from "zod/v4";
 import { decrypt } from "@/app/api/session/session";
 import { getAllKeys, getLeagueConfigurationData, updateLeagueConfigurationData, ILeagueConfigurationData } from "@/app/dataSources/dbFetch";
-import { unauthenticatedErrorMessage, genericUnauthorizedMessage} from "@/app/api/errors/messages";
+import { unauthenticatedErrorMessage, genericUnauthorizedMessage, invalidJsonBodyErrorMessage } from "@/app/api/errors/messages";
 import { parsingErrorResponse } from "@/app/api/errors/responses";
 
 interface decryptionPayload {
@@ -30,7 +30,6 @@ const LeagueConfigUpdate = z.object({
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ leagueId: string }> }) {
     // check auth
     const { leagueId } = await params;
-    const body = await request.json();
     const sessionCookie = request.cookies.get("session");
     if(!sessionCookie || !isWellFormedJwt(sessionCookie.value)){
         return NextResponse.json({"error": unauthenticatedErrorMessage}, {status: 401});
@@ -47,7 +46,14 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     if (!leagueIdResult.success) {
         return parsingErrorResponse("leagueId", leagueIdResult.error.issues[0].message);
     }
-    const bodyResult = LeagueConfigUpdate.safeParse(body);
+    // read the body only once the caller is authenticated
+    let rawBody: unknown;
+    try {
+        rawBody = await request.json();
+    } catch {
+        return NextResponse.json({"error": invalidJsonBodyErrorMessage}, {status: 400});
+    }
+    const bodyResult = LeagueConfigUpdate.safeParse(rawBody);
     if (!bodyResult.success) {
         const firstIssue = bodyResult.error.issues[0];
         return parsingErrorResponse(String(firstIssue.path[0]), firstIssue.message);
