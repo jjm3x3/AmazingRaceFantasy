@@ -1,7 +1,7 @@
 import { render, fireEvent, waitFor } from "@testing-library/react";
-import GoogleButton from "@/app/components/baseComponents/googleButton/googleButton";
+import GoogleButton from "@/app/components/baseComponents/components/googleButton/googleButton";
 import { SessionContext } from "@/app/contexts/session";
-import { originalGoogle, getMockGoogleAccount, initializeGoogleMock, requestAccessTokenMock } from "../../../setupGoogleAccountsSdk";
+import { originalGoogle, getMockGoogleAccount, initializeGoogleMock, requestAccessTokenMock } from "../../setupGoogleAccountsSdk";
 
 const mockRouter = { push: jest.fn() };
 
