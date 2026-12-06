@@ -114,9 +114,9 @@ the request handling treat it as an opaque string, so switching to a real
 
 - Path: `leagueId`, e.g. `/api/league/big_brother:28`. `:` is allowed in a
   path segment, and the route gets the same value whether the client sends
-  it raw or as `%3A`. Today it must match `validationPattern.leagueKey`
-  (`^[a-zA-Z0-9_:]+$`), so `*` and other redis glob characters are rejected
-  before any lookup. It does **not** include the status or the
+  it raw or as `%3A`. Today it must be a valid
+  [league key](glossary.md#leagues) (`validationPattern.leagueKey`), so `*`
+  and other redis glob characters are rejected before any lookup. It does **not** include the status or the
   `league_configuration:` prefix.
 - Cookie: `session`.
 - Body (JSON), every field required:

@@ -81,7 +81,7 @@ The form does not change for #577. It does not show the formId; see
 | `contestantType` | `validationPattern.contestantType` |
 | `leagueStatus` | `validationPattern.leagueStatus` |
 | `googleSheetUrl` | `validationPattern.googleSheetUrl` |
-| `leagueKey` | `validationPattern.leagueKey` (`^[a-zA-Z0-9_:]+:[0-9]+$`), so `*` and other redis glob characters are rejected before any lookup |
+| `leagueKey` | `validationPattern.leagueKey` (a valid [league key](glossary.md#leagues)), so `*` and other redis glob characters are rejected before any lookup |
 
 - Other body fields (`showName`, `showSeason`, `createdBy`, `formId`,
   `parserOptions`, …) are ignored. The client can't choose a league's owner
