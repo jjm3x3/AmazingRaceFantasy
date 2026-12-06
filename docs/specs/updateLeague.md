@@ -20,13 +20,8 @@ can change it and save. The choices made along the way are collected under
 
 ## Terms
 
-| Term | Example | Notes |
-| --- | --- | --- |
-| league key | `big_brother:28` | `showName:showSeason`. Identifies a league today. Never changes. |
-| league id | `big_brother:28` | What the API uses to name a league. Opaque to the client: the server hands it out and the client sends it back unchanged, never builds or parses it. **Today it is the league key**; see "Future work: `leagueId`". |
-| league status | `active` / `archive` | Stored value. The form shows `archive` as "Archived". |
-| configuration key | `league_configuration:active:big_brother:28` | `league_configuration:<status>:<league key>`. The redis key. Changes when status changes. |
-| URL slug | `big-brother-28` | League key with `_` and `:` turned into `-` (`getUrlParams`). |
+See [glossary.md](glossary.md) for league key, league id, league status,
+configuration key and URL slug.
 
 ## Stored configuration (`ILeagueConfigurationData`)
 

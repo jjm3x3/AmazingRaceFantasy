@@ -25,13 +25,8 @@ spaces, including the form key space, see [dataModel.md](dataModel.md).
 
 ## Terms
 
-Same as [updateLeague.md](updateLeague.md#terms) (league key, league id,
-league status, configuration key, URL slug), plus:
-
-| Term | Example | Notes |
-| --- | --- | --- |
-| formId | `0b8e4d6a-2f1c-4c7e-9a35-6d0b1e8f4a27` | A `randomUUID()` made by `POST /api/league`. Names the league's form page, so it must not be derivable from the league. |
-| form key | `form:0b8e4d6a-…` | `form:<formId>`. Holds `{ leagueConfigurationKey }`. |
+See [glossary.md](glossary.md) for league key, league id, league status,
+configuration key, URL slug, formId and form key.
 
 ## Create page
 
