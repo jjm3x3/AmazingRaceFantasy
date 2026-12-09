@@ -1,0 +1,48 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+
+import * as GoogleButton from './googleButton.stories';
+
+<Meta name="Docs" of={GoogleButton} />
+
+# Google Button Component
+
+The Google Button component shows Google's "Sign in with Google" button and sends the credential the user picks to one of our API routes.
+
+## Overview
+
+This component renders an empty element and asks the Google Identity Services SDK to draw Google's button inside it, so the button's look comes from Google rather than our styles. It waits until `googleSdkLoaded` in `SessionContext` is true, which `SessionProvider` sets once the SDK script has loaded, so it must be rendered inside `SessionProvider`.
+
+When the user picks a Google account, the component sends `{ token }` in a POST request to `endpoint` and passes the `Response` to `accountServiceResponseHandler`. The login page uses `/api/login` and the create account page uses `/api/account`.
+
+Google only completes sign-in on origins registered for our client ID, so clicking the button in Storybook may show a Google error instead of signing in.
+
+## Props
+
+<Controls of={GoogleButton.Default} />
+
+## Usage
+
+```tsx
+import GoogleButton from '@/app/components/baseComponents/components/googleButton/googleButton';
+
+const handleAccountServiceResponse = async (response: Response) => {
+  if (response.ok) {
+    const data = await response.json();
+    // Save the session and redirect
+  }
+};
+
+<GoogleButton
+  googleButtonText="signin"
+  endpoint="/api/login"
+  accountServiceResponseHandler={handleAccountServiceResponse}
+/>
+```
+
+## Example
+
+<Canvas of={GoogleButton.Default} />
+
+### Sign up
+
+<Canvas of={GoogleButton.SignUp} />
