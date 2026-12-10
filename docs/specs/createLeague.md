@@ -5,10 +5,14 @@ Issue: [#577 Create form and mutually link it to the league_configuration on lea
 
 This is the **target** behavior of the create league feature: a page where a
 show admin fills in a new league's configuration and saves it. Most of it
-describes what the code does today. The change #577 adds is that creating an
-active league also creates its form (`form:<formId>`), and the league and
-form point at each other. The choices made along the way are collected under
-"Decisions" at the end.
+describes what the code does today. Two things change:
+
+- Leagues are always created active. The create form no longer asks for a
+  status, and the endpoint rejects `archive`.
+- Creating a league also creates its form (`form:<formId>`), and the league
+  and form point at each other (#577).
+
+The choices made along the way are collected under "Decisions" at the end.
 
 For the update flow see [updateLeague.md](updateLeague.md). For the key
 spaces, including the form key space, see [dataModel.md](dataModel.md).
@@ -47,9 +51,10 @@ The form in create mode (no `league` prop):
 | Show Name | select: `amazing_race`, `big_brother`, `survivor` | — | `showName`, and part of `leagueKey` |
 | Show Season | text, required | `frontend.showSeason` (1–4 digits) | `showSeason`, and part of `leagueKey` |
 | Contestant Type | text, required | `contestantType` | `contestantType` |
-| League Status | select: Active, Archived | — | `leagueStatus`, with `archived` turned into `archive` |
 | Google Sheets Url | text, required | `googleSheetUrl` | `googleSheetUrl` |
 
+- **New:** no League Status field. The select is shown only in edit mode,
+  and the create body has no `leagueStatus`; new leagues are always active.
 - Starts empty with submit ("Create League") disabled. Submit is disabled
   while any field is invalid.
 - The body is every field above plus `leagueKey` = `<showName>:<showSeason>`.
@@ -64,22 +69,21 @@ The form in create mode (no `league` prop):
 | 409 | `LEAGUE_ALREADY_EXISTS_ERROR_MESSAGE` |
 | anything else | `GENERIC_FORM_ERROR_MESSAGE` |
 
-The form does not change for #577. It does not show the formId; see
-"Out of scope".
+The form does not show the formId; see "Out of scope".
 
 ## Create endpoint: `POST /api/league`
 
 ### Request
 
 - Cookie: `session`.
-- Body (JSON), every field required:
+- Body (JSON), every field required except `leagueStatus`:
 
 | Field | Validation |
 | --- | --- |
 | `wikiPageName` | `validationPattern.wikiPageUrl` |
 | `wikiSectionHeader` | `validationPattern.wikiSectionHeader` |
 | `contestantType` | `validationPattern.contestantType` |
-| `leagueStatus` | `validationPattern.leagueStatus` |
+| `leagueStatus` | **New:** optional. If sent, must be `active` (`z.literal("active")` in the create schema), so `archive` gets a 400 naming `leagueStatus`. Update keeps using `validationPattern.leagueStatus`. |
 | `googleSheetUrl` | `validationPattern.googleSheetUrl` |
 | `leagueKey` | `validationPattern.leagueKey` (a valid [league key](glossary.md#leagues)), so `*` and other redis glob characters are rejected before any lookup |
 
@@ -111,19 +115,19 @@ Builds the configuration:
 | `wikiPageUrl` | `https://en.wikipedia.org/wiki/<wikiPageName>` |
 | `wikiApiUrl` | `https://en.wikipedia.org/w/api.php?action=parse&format=json&page=<wikiPageName>` |
 | `googleSheetUrl` | `googleSheetUrl` |
-| `leagueStatus` | `leagueStatus` |
+| `leagueStatus` | `active` |
 | `castPhrase` | `wikiSectionHeader` |
 | `preGoogleSheetsLinkText` | `This season's contestant data has been sourced from` |
 | `postGoogleSheetsLinkText` | `which was populated using a google form.` |
 | `competitingEntityName` | `contestantType` |
 | `contestantLeagueDataKeyPrefix` | `<leagueKey>:*` |
 | `createdBy` | the session's `sub` |
-| `formId` | **New.** A fresh `randomUUID()` when `leagueStatus` is `active`. Not set (not written as `null`) when it is `archive`. |
+| `formId` | **New.** A fresh `randomUUID()`. |
 | `parserOptions` | Not set. Added by hand when a season needs it. |
 
-The configuration key is `league_configuration:<leagueStatus>:<leagueKey>`.
+The configuration key is `league_configuration:active:<leagueKey>`.
 
-**New:** when the league is active, the endpoint also creates its form:
+**New:** the endpoint also creates the league's form:
 
 | Key | Value |
 | --- | --- |
@@ -132,16 +136,16 @@ The configuration key is `league_configuration:<leagueStatus>:<leagueKey>`.
 So the link goes both ways: the configuration's `formId` names the form key,
 and the form's `leagueConfigurationKey` names the configuration key.
 
-An archived league gets no form and no `formId`, because only active leagues
-have a form ([dataModel.md](dataModel.md#form-planned)).
-
 ### Storage: `writeLeagueConfigurationData(key, config)`
 
-Writes the configuration, and the form when there is one, in **one
-transaction** (`MULTI` / `EXEC`, as `updateLeagueConfigurationData` does):
+Writes the configuration and its form in **one transaction** (`MULTI` /
+`EXEC`, as `updateLeagueConfigurationData` does):
 
 - `json.set <key> $ <config>`
-- if `config.formId` is set: `json.set form:<config.formId> $ { "leagueConfigurationKey": <key> }`
+- `json.set form:<config.formId> $ { "leagueConfigurationKey": <key> }`
+
+It throws, writing nothing, when `config.formId` is missing, the same way it
+already throws for a missing key or configuration.
 
 Either both keys are written or neither is, so a league never exists without
 the form its `formId` names, and a form never points at a missing league.
@@ -163,9 +167,12 @@ the owner finds the form's URL.
 
 Endpoint (`__tests__/api/league/route.js`, `POST (unit tests)`), on top of
 the existing cases:
-- Active league: `writeLeagueConfigurationData` gets a config whose `formId`
-  is a UUID.
-- Archived league: the config has no `formId` property.
+- `writeLeagueConfigurationData` gets the key
+  `league_configuration:active:<leagueKey>` and a config with
+  `leagueStatus: "active"` and a UUID `formId`, whether `leagueStatus` is
+  left out or sent as `active`.
+- `leagueStatus: "archive"` (or any other value) gets a 400 naming
+  `leagueStatus`, and nothing is written.
 - Two creates get different formIds.
 - A `formId` in the request body is ignored (the stored one is generated).
 - 401 and 403 responses don't read the body; a body that isn't JSON gets a
@@ -175,7 +182,12 @@ Storage (`__tests__/dataSources/dbFetch.js`):
 - With `formId`: one transaction holding the configuration `json.set` and the
   `form:<formId>` `json.set`, whose value is
   `{ leagueConfigurationKey: <key> }`.
-- Without `formId`: the transaction holds only the configuration write.
+- Without `formId`: throws, and nothing is written.
+
+Form (`__tests__/components/form.js`, `LeagueConfigurationForm`):
+- Create mode has no League Status field, and its `POST` body has no
+  `leagueStatus`. This replaces the create-mode test that picks "Archived".
+- Edit mode still shows the select and sends `archived` as `archive`.
 
 Unit tests only, against mocks; no new fixtures.
 
@@ -199,9 +211,13 @@ Unit tests only, against mocks; no new fixtures.
 
 ## Decisions
 
-1. **Archived leagues get no form.** Creating a league as `archive` writes
-   no `form:` key and no `formId`, matching "forms exist only while a league
-   is active" in [dataModel.md](dataModel.md#decisions).
+1. **Leagues are always created active.** The create request drops
+   `leagueStatus`: the form doesn't ask for it, and the endpoint accepts it
+   only as `active`, rejecting `archive` with a 400 rather than quietly
+   changing it. A league is archived later through update. So every created
+   league gets a form, matching "forms exist only while a league is active"
+   in [dataModel.md](dataModel.md#decisions). Only the create schema changes;
+   `validationPattern.leagueStatus` stays shared with update.
 2. **One transaction for both keys.** `writeLeagueConfigurationData` writes
    the configuration and the form together, so the link between them can't
    be left half-made.
