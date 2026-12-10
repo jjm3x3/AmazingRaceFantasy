@@ -51,16 +51,8 @@ seeded contestants predate accounts; see "Decisions".
 
 ## Terms
 
-| Term | Example | Notes |
-| --- | --- | --- |
-| show name | `big_brother` | Lowercase, words joined with `_`. |
-| show season | `28` | Digits. |
-| league key | `big_brother:28` | `<show name>:<show season>`. Validated by `validationPattern.leagueKey` (`^[a-zA-Z0-9_:]+:[0-9]+$`). The API also calls it the league id. |
-| league status | `active` / `archive` | `validationPattern.leagueStatus`. Part of the configuration key. |
-| URL slug | `big-brother-28` | League key with `_` and `:` turned into `-` (`getUrlParams`). Not stored. |
-| googleUserId | `1234567890` | Google's `sub` claim from the ID token. |
-| userId | `7f9c2b1e-…` | Internal user id, a `randomUUID()` made at account creation. It is the session cookie's `sub`. |
-| formId | `0b8e4d6a-…` | A `randomUUID()` made when a league's form is created. Names the form's page, so it must not be derivable from the league. |
+See [glossary.md](glossary.md) for show name, show season, league key,
+league status, URL slug, googleUserId, userId and formId.
 
 ## League configuration
 
