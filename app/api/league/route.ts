@@ -18,7 +18,9 @@ const isWellFormedJwt = (token: string | undefined) => typeof token === "string"
 const LeagueConfig = z.object({
     wikiPageName: validationPattern.wikiPageUrl.zod,
     googleSheetUrl: validationPattern.googleSheetUrl.zod,
-    leagueStatus: validationPattern.leagueStatus.zod,
+    // New leagues are always active; archiving is done through update. Optional, but
+    // anything other than "active" is rejected rather than quietly changed.
+    leagueStatus: z.literal("active").optional(),
     wikiSectionHeader: validationPattern.wikiSectionHeader.zod,
     contestantType: validationPattern.contestantType.zod,
     leagueKey: validationPattern.leagueKey.zod
@@ -68,12 +70,13 @@ export async function POST(request: NextRequest) {
     }
 
     // insert into db
-    const leagueConfigKey = `league_configuration:${body.leagueStatus}:${body.leagueKey}`;
+    const leagueStatus = "active";
+    const leagueConfigKey = `league_configuration:${leagueStatus}:${body.leagueKey}`;
     const leagueConfig = {
         wikiPageUrl: `https://en.wikipedia.org/wiki/${body.wikiPageName}`,
         wikiApiUrl: `https://en.wikipedia.org/w/api.php?action=parse&format=json&page=${body.wikiPageName}`,
         googleSheetUrl: body.googleSheetUrl,
-        leagueStatus: body.leagueStatus,
+        leagueStatus,
         castPhrase: body.wikiSectionHeader,
         preGoogleSheetsLinkText: "This season's contestant data has been sourced from",
         postGoogleSheetsLinkText: "which was populated using a google form.",
