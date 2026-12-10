@@ -373,56 +373,56 @@ describe("POST (unit tests)", () => {
         expect(bodyString).toContain("googleSheetUrl");
     });
 
-    it("should return a 400 when missing leagueStatus", async () => {
-        // Aarrange
-        happyPathRequest.leagueStatus = null;
+    it.each([
+        ["left out", undefined],
+        ["active", "active"]
+    ])("should create an active league when leagueStatus is %s", async (_description, leagueStatus) => {
+        // Arrange
+        if (leagueStatus === undefined) {
+            delete happyPathRequest.leagueStatus;
+        } else {
+            happyPathRequest.leagueStatus = leagueStatus;
+        }
         const request = {
             cookies: {
-                get: jest.fn().mockImplementation(()=> {
-                    return validSessionCookie
-                })
+                get: jest.fn().mockImplementation(()=> validSessionCookie)
             },
-            json: jest.fn().mockImplementation(async () => {
-                return happyPathRequest
-            })
+            json: jest.fn().mockImplementation(async () => happyPathRequest)
         };
 
         // Act
         const response = await POST(request);
 
         // Assert
-        expect(response).not.toBeNull();
-        expect(response.status).toEqual(400);
-
-        const rawBody = await response.body.getReader().read()
-        const bodyString = new TextDecoder().decode(rawBody.value)
-        expect(bodyString).toContain("leagueStatus");
+        expect(response.status).toEqual(200);
+        expect(writeLeagueConfigurationData).toHaveBeenCalledWith(
+            `league_configuration:active:${happyPathRequest.leagueKey}`,
+            expect.objectContaining({ "leagueStatus": "active" }));
     });
 
-    it("should return a 400 with an invalid leagueStatus", async () => {
-        // Aarrange
-        happyPathRequest.leagueStatus = "maybe-active";
+    it.each([
+        ["archive", "archive"],
+        ["an unknown status", "maybe-active"],
+        ["null", null]
+    ])("should return a 400 without writing when leagueStatus is %s", async (_description, leagueStatus) => {
+        // Arrange
+        happyPathRequest.leagueStatus = leagueStatus;
         const request = {
             cookies: {
-                get: jest.fn().mockImplementation(()=> {
-                    return validSessionCookie
-                })
+                get: jest.fn().mockImplementation(()=> validSessionCookie)
             },
-            json: jest.fn().mockImplementation(async () => {
-                return happyPathRequest
-            })
+            json: jest.fn().mockImplementation(async () => happyPathRequest)
         };
 
         // Act
         const response = await POST(request);
 
         // Assert
-        expect(response).not.toBeNull();
         expect(response.status).toEqual(400);
-
         const rawBody = await response.body.getReader().read()
         const bodyString = new TextDecoder().decode(rawBody.value)
         expect(bodyString).toContain("leagueStatus");
+        expect(writeLeagueConfigurationData).not.toHaveBeenCalled();
     });
 
     it("should return a 400 when missing wikiSectionHeader", async () => {
@@ -648,7 +648,7 @@ describe("POST (unit tests)", () => {
         expect(request.json).toHaveBeenCalledTimes(1);
         expect(writeLeagueConfigurationData).toHaveBeenCalledTimes(1);
         expect(writeLeagueConfigurationData).toHaveBeenCalledWith(
-            `league_configuration:${happyPathRequest.leagueStatus}:${happyPathRequest.leagueKey}`,
+            `league_configuration:active:${happyPathRequest.leagueKey}`,
             expect.anything());
     })
 
@@ -776,7 +776,7 @@ describe("POST (unit tests)", () => {
             }));
     });
 
-    it("should call writeLeagueConfigurationData with a config with a leageStatus", async () => {
+    it("should call writeLeagueConfigurationData with a config with an active leagueStatus", async () => {
         // Arrange
         const request = {
             cookies: {
@@ -800,7 +800,7 @@ describe("POST (unit tests)", () => {
         expect(writeLeagueConfigurationData).toHaveBeenCalledWith(
             expect.anything(),
             expect.objectContaining({
-                "leagueStatus": happyPathRequest.leagueStatus,
+                "leagueStatus": "active",
             }));
     });
 
