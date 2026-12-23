@@ -131,7 +131,9 @@ against the league's owner, so anyone else who opens the edit page will get a pe
 #### How To
 
 1. Log in with the account you used to create the league.
-1. Navigate to the league's League Details page (`/<status>/<show-season>/league-details`) and click "Edit League".
+1. From the [home page](https://xfactorleague.com), find the league's "Links For ... League" heading and click the "League config" link next to it. This opens the league's League Details page (`/<status>/<show-season>/league-details`).
+1. At the bottom of the League Details page, click "Edit League".
     - If you are not the league owner, or you are not logged in, you will see a disabled "Edit League (owner only)" link instead.
-1. Update the fields you want to change and hit submit. The show name and season can't be changed.
-    - To archive the league, set "League Status" to "Archived". As soon as you save, the league's pages move from `/active/...` to `/archive/...`, and its old `/active/...` links stop working.
+1. Update the fields you want to change and click "Update League". The show name and season can't be changed.
+    - To update the league's status, set "League Status" to "Active" or "Archived". Once it saves, you are taken back to the League Details page, where `leagueStatus` shows the new status (`active` or `archive`).
+    - When you archive a league, its pages move as soon as you save, from `/active/...` to `/archive/...`, and its old `/active/...` links stop working.
