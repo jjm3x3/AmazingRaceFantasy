@@ -53,8 +53,11 @@ export default function LeagueConfigurationForm({ league }: { league?: EditableL
                 formObject.leagueKey = formObject.showName + ":" + formObject.showSeason;
             }
 
-            // Convert "archived" friendly name into valid enum for api
-            formObject.leagueStatus  = formObject.leagueStatus === "archived" ? "archive" : formObject.leagueStatus;
+            // Convert "archived" friendly name into valid enum for api (only an edit has a status;
+            // new leagues are always created active)
+            if(isEditing){
+                formObject.leagueStatus = formObject.leagueStatus === "archived" ? "archive" : formObject.leagueStatus;
+            }
 
             const formDataAsJson = JSON.stringify(formObject);
 
@@ -161,7 +164,7 @@ export default function LeagueConfigurationForm({ league }: { league?: EditableL
                     id="contestantType"
                     defaultValue={league?.contestantType}
                 />
-                <Select
+                {isEditing && <Select
                     labelText="League Status"
                     selectOptions={
                         [{
@@ -173,8 +176,8 @@ export default function LeagueConfigurationForm({ league }: { league?: EditableL
                         }]
                     }
                     id="leagueStatus"
-                    defaultValue={league?.leagueStatus === "archive" ? "archived" : league?.leagueStatus}
-                />
+                    defaultValue={league.leagueStatus === "archive" ? "archived" : league.leagueStatus}
+                />}
                 <TextInput
                     label="Google Sheets Url"
                     placeholder="example: https://docs.google.com/spreadsheets/d/testurl"
