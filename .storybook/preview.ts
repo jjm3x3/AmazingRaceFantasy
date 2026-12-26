@@ -17,9 +17,9 @@ const preview: Preview = {
         },
 
         options: {
-            // Show the Introduction landing page first, so Storybook opens on it
+            // Show the Introduction landing page first, so Storybook opens on it, then Colors
             storySort: {
-                order: ["Introduction", "*"]
+                order: ["Introduction", "Colors", "*"]
             }
         }
     },

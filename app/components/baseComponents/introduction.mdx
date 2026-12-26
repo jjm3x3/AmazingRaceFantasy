@@ -1,4 +1,4 @@
-import { Meta, ColorPalette, ColorItem } from '@storybook/addon-docs/blocks';
+import { Meta } from '@storybook/addon-docs/blocks';
 
 <Meta title="Introduction" />
 
@@ -29,17 +29,7 @@ Each docs page has a **Usage** section with the exact import and an example.
 
 ## Colors
 
-The shared colors are Sass variables in `app/components/baseComponents/styles/_colors.scss`. Use them with `@use` instead of hard-coding color values.
-
-<ColorPalette>
-  <ColorItem title="Blue" subtitle="$blue" colors={{ blue: 'rgb(14, 76, 181)' }} />
-  <ColorItem title="Hover blue" subtitle="$hoverBlue" colors={{ hoverBlue: '#072456' }} />
-  <ColorItem title="White" subtitle="$white" colors={{ white: 'white' }} />
-  <ColorItem title="Heading gray" subtitle="$headingGray" colors={{ headingGray: '#ebebec' }} />
-  <ColorItem title="Border gray" subtitle="$borderGray" colors={{ borderGray: 'silver' }} />
-  <ColorItem title="Disabled text gray" subtitle="$disabledTextGray" colors={{ disabledTextGray: '#6b6b6b' }} />
-  <ColorItem title="Error red" subtitle="$errorRed" colors={{ errorRed: '#BF0711' }} />
-</ColorPalette>
+The shared colors are Sass variables in `app/components/baseComponents/styles/_colors.scss`. See [Colors](?path=/docs/colors--docs) for each color and how to use it.
 
 ## Adding or changing a component
 
