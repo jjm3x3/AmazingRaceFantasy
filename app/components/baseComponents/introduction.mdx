@@ -1,0 +1,55 @@
+import { Meta, ColorPalette, ColorItem } from '@storybook/addon-docs/blocks';
+
+<Meta title="Introduction" />
+
+# Amazing Race Fantasy Design System
+
+The design system is the set of shared components that every page of the Amazing Race Fantasy site is built from. Each component has a docs page that explains what it's for, lists its props, and shows a live example you can change with the controls.
+
+Use these components instead of raw HTML elements like `<button>`, `<select>` or `<input>`, or one-off components. That keeps the site consistent and accessible, and means a fix to a component reaches every page that uses it.
+
+## Components
+
+- [Button](?path=/docs/button--docs): triggers an action, such as submitting a form. Comes in `primary` and `secondary` variants.
+- [CheckboxToggle](?path=/docs/checkboxtoggle--docs): turns a single setting on or off.
+- [GoogleButton](?path=/docs/googlebutton--docs): signs a user in with their Google account.
+- [Select](?path=/docs/select--docs): picks one option from a list.
+- [Table](?path=/docs/table--docs): shows rows of data under column headings, with an optional caption and footer.
+- [TextInput](?path=/docs/textinput--docs): collects a single line of text.
+
+## Using a component
+
+The components live in `app/components/baseComponents/components/`. Most of them are also exported from `app/components/baseComponents/index.tsx`:
+
+```tsx
+import { Select, Table, TextInput, CheckboxToggle } from '@/app/components/baseComponents';
+```
+
+Each docs page has a **Usage** section with the exact import and an example.
+
+## Colors
+
+The shared colors are Sass variables in `app/components/baseComponents/styles/_colors.scss`. Use them with `@use` instead of hard-coding color values.
+
+<ColorPalette>
+  <ColorItem title="Blue" subtitle="$blue" colors={{ blue: 'rgb(14, 76, 181)' }} />
+  <ColorItem title="Hover blue" subtitle="$hoverBlue" colors={{ hoverBlue: '#072456' }} />
+  <ColorItem title="White" subtitle="$white" colors={{ white: 'white' }} />
+  <ColorItem title="Heading gray" subtitle="$headingGray" colors={{ headingGray: '#ebebec' }} />
+  <ColorItem title="Border gray" subtitle="$borderGray" colors={{ borderGray: 'silver' }} />
+  <ColorItem title="Disabled text gray" subtitle="$disabledTextGray" colors={{ disabledTextGray: '#6b6b6b' }} />
+  <ColorItem title="Error red" subtitle="$errorRed" colors={{ errorRed: '#BF0711' }} />
+</ColorPalette>
+
+## Adding or changing a component
+
+1. Put the component in its own folder in `app/components/baseComponents/components/`.
+2. Add a `*.stories.tsx` file and a `docs.mdx` next to it. The design-system skill (`.agents/skills/design-system/SKILL.md`) writes both from the templates. In Claude Code, run `/design-system <component>`.
+3. Run `npm run build:design-system` and fix any errors.
+
+`npm run check:design-system` runs in CI and fails when a component folder is missing its story or `docs.mdx`. See "Design system components" in `AGENTS.md` for the full rules.
+
+## Viewing the design system
+
+- `npm run storybook` runs it with live reload at [http://localhost:6006](http://localhost:6006). Use this while you edit components, stories or docs.
+- `npm run dev` builds it and serves it at [http://localhost:3000/design-system](http://localhost:3000/design-system). Run `npm run build:design-system` to refresh that copy.
