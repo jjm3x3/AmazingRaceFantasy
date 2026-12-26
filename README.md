@@ -57,7 +57,7 @@ The design system is a [Storybook](https://storybook.js.org/) of the shared comp
 - **Typography:** the Inter typeface, heading and body text sizes, and form text styles (`app/components/baseComponents/styles/typography.mdx`).
 - **Components:** a docs page and stories for each component: Button, CheckboxToggle, GoogleButton, Select, Table and TextInput. Each docs page lists the component's props and shows a live example.
 
-**Using a component:** the components live in `app/components/baseComponents/components/`, and most are exported from `app/components/baseComponents/index.tsx`, for example `import { Select, Table } from "@/app/components/baseComponents";`. Each component's docs page has a Usage section with its exact import.
+**Using a component:** each component's docs page has a Usage section with its exact import and an example.
 
 **Viewing it:** `npm run dev` builds the design system into `public/design-system/` and serves it at [http://localhost:3000/design-system](http://localhost:3000/design-system). It's for local development only: `npm run build` doesn't build it, so it isn't deployed. `public/design-system/` is generated, so it's gitignored.
 
