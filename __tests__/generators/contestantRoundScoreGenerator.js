@@ -511,7 +511,7 @@ describe("Regression Tests Checking generation of Archived Leagues", () => {
         expect(result.rounds[21].contestantRoundData[0].totalScore).toBe(1910);
     });
 
-    it("Should return a league with Antoinettes scoring for Survivor_51", async () => {
+    it("Should return a league with Antoinette's scoring for Survivor_51", async () => {
 
         // Arrange
         const testDataFetcher = () => new Promise((resolve, _reject) => {
@@ -565,7 +565,7 @@ describe("Regression Tests Checking generation of Archived Leagues", () => {
         expect(result.rounds[17].contestantRoundData[0].totalScore).toBe(1430);
     });
 
-    it("Should return a league with Antoinettes scoring for AmazingRace_39", async () => {
+    it("Should return a league with Antoinette's scoring for AmazingRace_39", async () => {
 
         // Arrange
         const testDataFetcher = () => new Promise((resolve, _reject) => {
