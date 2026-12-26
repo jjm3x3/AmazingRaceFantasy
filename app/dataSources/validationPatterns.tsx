@@ -3,7 +3,9 @@ import * as z from "zod/v4";
 const validationPattern = {
     wikiPageUrl: {
         zod: z.string().regex(/^[a-zA-Z:()_0-9]+$/),
-        string: "^[a-zA-Z:()_0-9]+$"
+        // The parens are escaped because browsers compile the pattern attribute with the v flag,
+        // where an unescaped ( or ) in a character class is a syntax error.
+        string: "^[a-zA-Z:\\(\\)_0-9]+$"
     },
     createdBy: {
         zod: z.string(),
