@@ -7,6 +7,7 @@ import { survivor49WikiTableData } from "@/__tests__/fixtures/survivor49WikiTabl
 import { bigBrother28WikiTableData } from "@/__tests__/fixtures/bigBrother28WikiTableData";
 import { survivor50WikiTableData } from "@/__tests__/fixtures/survivor50WikiTableData";
 import { survivor51WikiTableData } from "@/__tests__/fixtures/survivor51WikiTableData";
+import { amazingRace39WikiTableData } from "@/__tests__/fixtures/amazingRace39WikiTableData";
 
 describe("Regression Tests Checking generation of Archived Leagues", () => {
 
@@ -562,6 +563,49 @@ describe("Regression Tests Checking generation of Archived Leagues", () => {
         expect(result.rounds[17].contestantRoundData[0].name).toBe(antoinettesContestantLeagueData.name);
         expect(result.rounds[17].contestantRoundData[0].roundScore).toBe(0);
         expect(result.rounds[17].contestantRoundData[0].totalScore).toBe(1430);
+    });
+
+    it("Should return a league with Antoinettes scoring for AmazingRace_39", async () => {
+
+        // Arrange
+        const testDataFetcher = () => new Promise((resolve, _reject) => {
+            resolve(
+                amazingRace39WikiTableData
+            );
+        });
+
+        const antoinettesRawTeamList = [ "Ali Krieger & Joanna Lohman", "Conner Wilson & Garrett McGuire", "Michelle Rozalski Patterson & Matt Patterson", "Jody Rebhun & Jenn Naso", "Ann-Marie Tejcek & Riley Tejcek", "Cody Langlois & Jaime Tribo", "Doug Matter & Dylan Matter", "Daisha Wilks & Dalton Hamby", "Dafina Dunmore & Saran Dunmore", "Erin Taylor & Javi Vintimilla", "Anuar Tager & Andrea Tager Ballesca", "Katie Schultz & Charlotte Schultz", "Zach Johnson & Nate Johnson" ];
+
+        const antoinettesContestantLeagueData = {
+            name: "Antoinette",
+            userId: "DCC9DCDC-AE5C-4A53-AF09-23F3C957D60B",
+            ranking: antoinettesRawTeamList
+        };
+        const listOfContetantLeagueData = [antoinettesContestantLeagueData]
+
+        const expectedNumberOfRounds = 12;
+
+        // Act
+        const result = await generateContestantRoundScores(testDataFetcher, parseAmazingRaceEntities, listOfContetantLeagueData);
+
+        // Assert
+        expect(result.rounds.length).toBe(expectedNumberOfRounds);
+
+        // Note: we are always pulling the 0th contestantRoundData because we
+        // are only inserting one contestant into the league
+        // round 0 (only testing to make sure we start is correct)
+        expect(result.rounds[0].round).toBe(0);
+        expect(result.rounds[0].contestantRoundData[0].name).toBe(antoinettesContestantLeagueData.name);
+        expect(result.rounds[0].contestantRoundData[0].roundScore).toBe(120);
+        expect(result.rounds[0].contestantRoundData[0].totalScore).toBe(120);
+
+        //// round 1..10 not testing because we aren't using them today
+
+        // round 11
+        expect(result.rounds[11].round).toBe(11);
+        expect(result.rounds[11].contestantRoundData[0].name).toBe(antoinettesContestantLeagueData.name);
+        expect(result.rounds[11].contestantRoundData[0].roundScore).toBe(0);
+        expect(result.rounds[11].contestantRoundData[0].totalScore).toBe(590);
     });
 });
 
