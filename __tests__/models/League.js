@@ -1359,4 +1359,86 @@ describe("Regression Tests Checking Scoring of Archived Leagues", () => {
         expect(antoinettesRoundScores[17].contestantRoundData[0].roundScore).toBe(0);
         expect(antoinettesRoundScores[17].contestantRoundData[0].totalScore).toBe(1430);
     });
+
+    it("Should Score Antoinette correctly for Amazing Race 39", () => {
+
+        // Arrange
+        const antoinettesRawTeamList = [ { teamName: "Ali Krieger & Joanna Lohman", relationship: "Pro Athletes/Moms", isParticipating: false, eliminationOrder: 12 }, { teamName: "Conner Wilson & Garrett McGuire", relationship: "Childhood Friends", isParticipating: false, eliminationOrder: 11 }, { teamName: "Michelle Rozalski Patterson & Matt Patterson", relationship: "Married Parents", isParticipating: false, eliminationOrder: 7 }, { teamName: "Jody Rebhun & Jenn Naso", relationship: "Best Friends/Moms", isParticipating: false, eliminationOrder: 3 }, { teamName: "Ann-Marie Tejcek & Riley Tejcek", relationship: "Mother & Daughter", isParticipating: false, eliminationOrder: 8 }, { teamName: "Cody Langlois & Jaime Tribo", relationship: "Siblings", isParticipating: false, eliminationOrder: 4 }, { teamName: "Doug Matter & Dylan Matter", relationship: "Grandfather & Grandson", isParticipating: false, eliminationOrder: 6 }, { teamName: "Daisha Wilks & Dalton Hamby", relationship: "Dating", isParticipating: false, eliminationOrder: 9 }, { teamName: "Dafina Dunmore & Saran Dunmore", relationship: "Sisters/Best Friends", isParticipating: false, eliminationOrder: 5 }, { teamName: "Erin Taylor & Javi Vintimilla", relationship: "Married", isParticipating: true, eliminationOrder: Number.MAX_VALUE }, { teamName: "Anuar Tager & Andrea Tager Ballesca", relationship: "Father & Daughter", isParticipating: false, eliminationOrder: 10 }, { teamName: "Katie Schultz & Charlotte Schultz", relationship: "Sisters", isParticipating: false, eliminationOrder: 2 }, { teamName: "Zach Johnson & Nate Johnson", relationship: "Brothers", isParticipating: false, eliminationOrder: 1 } ];
+
+        const antoinettesParsedAndEmbelishedTeamList = antoinettesRawTeamList.map(t => {
+            return new CompetingEntity(t);
+        });
+
+        const expectedNumberOfRounds = 12;
+        const handicap = 0;
+        const sut = new League(antoinettesParsedAndEmbelishedTeamList);
+
+        // Act
+        const antoinettesRoundScores = sut.generateContestantRoundScores(antoinettesParsedAndEmbelishedTeamList, "testingAntoinette", handicap);
+
+        // Assert
+        expect(antoinettesRoundScores.length).toBe(expectedNumberOfRounds);
+
+        // Note: we are always pulling the 0th contestantRoundData because we
+        // are only inserting on contestant into the league
+        // round 0
+        expect(antoinettesRoundScores[0].round).toBe(0);
+        expect(antoinettesRoundScores[0].contestantRoundData[0].roundScore).toBe(120);
+        expect(antoinettesRoundScores[0].contestantRoundData[0].totalScore).toBe(120);
+
+        // round 1
+        expect(antoinettesRoundScores[1].round).toBe(1);
+        expect(antoinettesRoundScores[1].contestantRoundData[0].roundScore).toBe(110);
+        expect(antoinettesRoundScores[1].contestantRoundData[0].totalScore).toBe(230);
+
+        // round 2
+        expect(antoinettesRoundScores[2].round).toBe(2);
+        expect(antoinettesRoundScores[2].contestantRoundData[0].roundScore).toBe(90);
+        expect(antoinettesRoundScores[2].contestantRoundData[0].totalScore).toBe(320);
+
+        // round 3
+        expect(antoinettesRoundScores[3].round).toBe(3);
+        expect(antoinettesRoundScores[3].contestantRoundData[0].roundScore).toBe(70);
+        expect(antoinettesRoundScores[3].contestantRoundData[0].totalScore).toBe(390);
+
+        // round 4
+        expect(antoinettesRoundScores[4].round).toBe(4);
+        expect(antoinettesRoundScores[4].contestantRoundData[0].roundScore).toBe(60);
+        expect(antoinettesRoundScores[4].contestantRoundData[0].totalScore).toBe(450);
+
+        // round 5
+        expect(antoinettesRoundScores[5].round).toBe(5);
+        expect(antoinettesRoundScores[5].contestantRoundData[0].roundScore).toBe(40);
+        expect(antoinettesRoundScores[5].contestantRoundData[0].totalScore).toBe(490);
+
+        // round 6
+        expect(antoinettesRoundScores[6].round).toBe(6);
+        expect(antoinettesRoundScores[6].contestantRoundData[0].roundScore).toBe(30);
+        expect(antoinettesRoundScores[6].contestantRoundData[0].totalScore).toBe(520);
+
+        // round 7
+        expect(antoinettesRoundScores[7].round).toBe(7);
+        expect(antoinettesRoundScores[7].contestantRoundData[0].roundScore).toBe(20);
+        expect(antoinettesRoundScores[7].contestantRoundData[0].totalScore).toBe(540);
+
+        // round 8
+        expect(antoinettesRoundScores[8].round).toBe(8);
+        expect(antoinettesRoundScores[8].contestantRoundData[0].roundScore).toBe(20);
+        expect(antoinettesRoundScores[8].contestantRoundData[0].totalScore).toBe(560);
+
+        // round 9
+        expect(antoinettesRoundScores[9].round).toBe(9);
+        expect(antoinettesRoundScores[9].contestantRoundData[0].roundScore).toBe(20);
+        expect(antoinettesRoundScores[9].contestantRoundData[0].totalScore).toBe(580);
+
+        // round 10
+        expect(antoinettesRoundScores[10].round).toBe(10);
+        expect(antoinettesRoundScores[10].contestantRoundData[0].roundScore).toBe(10);
+        expect(antoinettesRoundScores[10].contestantRoundData[0].totalScore).toBe(590);
+
+        // round 11
+        expect(antoinettesRoundScores[11].round).toBe(11);
+        expect(antoinettesRoundScores[11].contestantRoundData[0].roundScore).toBe(0);
+        expect(antoinettesRoundScores[11].contestantRoundData[0].totalScore).toBe(590);
+    });
 });
