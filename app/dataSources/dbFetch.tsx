@@ -24,6 +24,11 @@ export interface ILeagueConfigurationData {
     formId?: string
 }
 
+// Only links a form back to its league; everything else about the league stays in ILeagueConfigurationData
+export interface IFormData {
+    leagueConfigurationKey: string
+}
+
 export interface GoogleUserData {
     googleUserId: string
     userId: string
@@ -89,6 +94,7 @@ export async function getLeagueConfigurationKeys(): Promise<string[]> {
     }
 }
 
+// Creates a league's configuration together with the form its formId names
 export async function writeLeagueConfigurationData(leagueConfigurationKey: string, leagueConfiguration: ILeagueConfigurationData): Promise<void> {
 
     if (leagueConfigurationKey === undefined) {
@@ -97,15 +103,24 @@ export async function writeLeagueConfigurationData(leagueConfigurationKey: strin
     if (leagueConfiguration === undefined) {
         throw new Error("Unable to writeLeagueConfigurationData. Provided param 'leagueConfiguration' is undefined but must have a value\"");
     };
+    if (!leagueConfiguration.formId) {
+        throw new Error("Unable to writeLeagueConfigurationData. Provided param 'leagueConfiguration' has no 'formId' but must have one");
+    };
 
     const redis = new Redis({
         url: process.env.KV_REST_API_URL,
         token: process.env.KV_REST_API_TOKEN
     });
 
-    const leagueConfigString = JSON.stringify(leagueConfiguration)
+    const leagueConfigString = JSON.stringify(leagueConfiguration);
+    const form: IFormData = { leagueConfigurationKey };
+    const formString = JSON.stringify(form);
 
-    await redis.json.set(leagueConfigurationKey, "$", leagueConfigString)
+    // One transaction, so a league never exists without its form or the other way around
+    const tx = redis.multi();
+    tx.json.set(leagueConfigurationKey, "$", leagueConfigString);
+    tx.json.set(`form:${leagueConfiguration.formId}`, "$", formString);
+    await tx.exec();
 }
 
 export async function updateLeagueConfigurationData(leagueConfigurationKey: string, leagueConfiguration: ILeagueConfigurationData): Promise<void> {
