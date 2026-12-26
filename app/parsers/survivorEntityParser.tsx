@@ -29,6 +29,7 @@ const PLACEMENT_VOCABULARY = [
     "quit",
     "removed",
     "runner-up",
+    "runners-up",
     "sole survivor"
 ].map(removeWhitespaceAndToLower);
 
@@ -125,6 +126,11 @@ function rankFinishes(finishes: SurvivorFinish[]): RankedSurvivor[] {
         const compactPlacement = removeWhitespaceAndToLower(placement);
         if (compactPlacement.includes(removeWhitespaceAndToLower("sole survivor"))) {
             return { name: finish.name, isParticipating: true, finishKey: 0, day: finish.day };
+        }
+
+        if (finish.sharesFinishWithRowAbove) {
+            // one placement cell for both rows (e.g. "Co-runners-up"), so they leave together
+            return { name: finish.name, isParticipating: false, finishKey: previousKey, day: finish.day };
         }
 
         const ordinalMatches = compactPlacement.match(ORDINAL_PLACEMENT_PATTERN);
