@@ -2,7 +2,7 @@
 
 import { useState, useContext } from "react";
 import Link from "next/link";
-import GoogleButton from "@/app/components/baseComponents/googleButton/googleButton";
+import GoogleButton from "@/app/components/baseComponents/components/googleButton/googleButton";
 import ErrorMessage from "@/app/components/baseComponents/components/errorMessage/errorMessage";
 import { setLocalUserData } from "@/app/dataSources/localStorageShim";
 import { SessionContext } from "@/app/contexts/session";
