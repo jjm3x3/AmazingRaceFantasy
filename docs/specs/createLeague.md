@@ -169,7 +169,7 @@ Endpoint (`__tests__/api/league/route.js`, `POST (unit tests)`), on top of
 the existing cases:
 - `writeLeagueConfigurationData` gets the key
   `league_configuration:active:<leagueKey>` and a config with
-  `leagueStatus: "active"` and a UUID `formId`, whether `leagueStatus` is
+  `leagueStatus: "active"` and a `formId`, whether `leagueStatus` is
   left out or sent as `active`.
 - `leagueStatus: "archive"` (or any other value) gets a 400 naming
   `leagueStatus`, and nothing is written.

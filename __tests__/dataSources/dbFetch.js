@@ -2,10 +2,14 @@
  * @jest-environment node
  */
 
-import { getAllKeys, getContestantData, hasContestantData } from "@/app/dataSources/dbFetch";
+import { getAllKeys, getContestantData, hasContestantData, writeLeagueConfigurationData } from "@/app/dataSources/dbFetch";
 
 const redisScanMock = jest.fn();
 const redisJsonGetMock = jest.fn();
+const redisJsonSetMock = jest.fn();
+const redisMultiMock = jest.fn();
+const txJsonSetMock = jest.fn();
+const txExecMock = jest.fn();
 
 jest.mock("@upstash/redis", () => {
     return {
@@ -30,7 +34,12 @@ function setupScanPages(pages) {
 beforeEach(() => {
     jest.resetAllMocks();
     const { Redis } = jest.requireMock("@upstash/redis");
-    Redis.mockImplementation(() => ({ scan: redisScanMock, json: { get: redisJsonGetMock } }));
+    Redis.mockImplementation(() => ({
+        scan: redisScanMock,
+        json: { get: redisJsonGetMock, set: redisJsonSetMock },
+        multi: redisMultiMock
+    }));
+    redisMultiMock.mockImplementation(() => ({ json: { set: txJsonSetMock }, exec: txExecMock }));
     redisJsonGetMock.mockImplementation((key) => Promise.resolve({ userId: key.split(":").at(-1) }));
 });
 
@@ -138,5 +147,52 @@ describe("hasContestantData", () => {
     it("should throw when the key prefix is undefined", async () => {
         await expect(hasContestantData(undefined)).rejects.toThrow();
         expect(redisScanMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("writeLeagueConfigurationData", () => {
+    const leagueConfigurationKey = "league_configuration:active:survivor:51";
+    const formId = "some-form-id";
+
+    function expectNothingWritten() {
+        expect(redisMultiMock).not.toHaveBeenCalled();
+        expect(txExecMock).not.toHaveBeenCalled();
+        expect(redisJsonSetMock).not.toHaveBeenCalled();
+    }
+
+    it("should write the configuration and its form in one transaction", async () => {
+        const leagueConfiguration = { leagueStatus: "active", formId };
+
+        await writeLeagueConfigurationData(leagueConfigurationKey, leagueConfiguration);
+
+        expect(redisMultiMock).toHaveBeenCalledTimes(1);
+        const writes = txJsonSetMock.mock.calls.map(([key, path, value]) => [key, path, JSON.parse(value)]);
+        expect(writes).toEqual([
+            [leagueConfigurationKey, "$", leagueConfiguration],
+            [`form:${formId}`, "$", { leagueConfigurationKey }]
+        ]);
+        expect(txExecMock).toHaveBeenCalledTimes(1);
+        expect(txExecMock.mock.invocationCallOrder[0]).toBeGreaterThan(txJsonSetMock.mock.invocationCallOrder[1]);
+        expect(redisJsonSetMock).not.toHaveBeenCalled();
+    });
+
+    it("should reject when the transaction fails", async () => {
+        txExecMock.mockRejectedValue(new Error("transaction failed"));
+
+        await expect(writeLeagueConfigurationData(leagueConfigurationKey, { formId })).rejects.toThrow("transaction failed");
+    });
+
+    it.each([
+        ["missing", {}],
+        ["empty", { formId: "" }]
+    ])("should throw without writing when formId is %s", async (_description, leagueConfiguration) => {
+        await expect(writeLeagueConfigurationData(leagueConfigurationKey, leagueConfiguration)).rejects.toThrow("formId");
+        expectNothingWritten();
+    });
+
+    it("should throw without writing when the key or configuration is undefined", async () => {
+        await expect(writeLeagueConfigurationData(undefined, { formId })).rejects.toThrow("leagueConfigurationKey");
+        await expect(writeLeagueConfigurationData(leagueConfigurationKey, undefined)).rejects.toThrow("leagueConfiguration");
+        expectNothingWritten();
     });
 });

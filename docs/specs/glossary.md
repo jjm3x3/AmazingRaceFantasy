@@ -24,7 +24,7 @@ in that spec alone. When a term changes, change it here.
 | Term | Example | Notes |
 | --- | --- | --- |
 | formId | `0b8e4d6a-2f1c-4c7e-9a35-6d0b1e8f4a27` | A `randomUUID()` made when a league's form is created. Names the form's page, so it must not be derivable from the league. |
-| form key | `form:0b8e4d6a-…` | `form:<formId>`. Holds `{ leagueConfigurationKey }`, the configuration key of the league it serves; see [dataModel.md](dataModel.md#form-planned). |
+| form key | `form:0b8e4d6a-…` | `form:<formId>`. Holds `{ leagueConfigurationKey }`, the configuration key of the league it serves; see [dataModel.md](dataModel.md#form). |
 
 ## Users and sessions
 
