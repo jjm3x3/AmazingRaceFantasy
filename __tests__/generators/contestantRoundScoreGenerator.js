@@ -6,6 +6,7 @@ import { survivor47WikiTableData } from "@/__tests__/fixtures/survivor47WikiTabl
 import { survivor49WikiTableData } from "@/__tests__/fixtures/survivor49WikiTableData";
 import { bigBrother28WikiTableData } from "@/__tests__/fixtures/bigBrother28WikiTableData";
 import { survivor50WikiTableData } from "@/__tests__/fixtures/survivor50WikiTableData";
+import { survivor51WikiTableData } from "@/__tests__/fixtures/survivor51WikiTableData";
 
 describe("Regression Tests Checking generation of Archived Leagues", () => {
 
@@ -507,6 +508,60 @@ describe("Regression Tests Checking generation of Archived Leagues", () => {
         expect(result.rounds[21].contestantRoundData[0].name).toBe(antoinettesContestantLeagueData.name);
         expect(result.rounds[21].contestantRoundData[0].roundScore).toBe(0);
         expect(result.rounds[21].contestantRoundData[0].totalScore).toBe(1910);
+    });
+
+    it("Should return a league with Antoinettes scoring for Survivor_51", async () => {
+
+        // Arrange
+        const testDataFetcher = () => new Promise((resolve, _reject) => {
+            resolve(
+                survivor51WikiTableData
+            );
+        });
+
+        const antoinettesRawTeamList = [ "Kristin Flickinger", "Sharonda Cox", "Carter Krull", "Ana Sani", "Alexis Levine", "Rob Antonson", "Angelica \"Jelly\" Loblack", "An \"Thien An\" Nguyen", "Devin Way", "Lewis Kelly", "Mike Pinsky", "Cristian Chavez", "Brady Booker", "Ori Jean-Charles", "Patt Cannaday", "Linnea Capobianco", "Maggie Nestor", "Jenna Doore", "Danny Kilby", "Eric Macksoud", "Aaliyah Puglia" ];
+
+        const antoinettesContestantLeagueData = {
+            name: "Antoinette",
+            userId: "DCC9DCDC-AE5C-4A53-AF09-23F3C957D60B",
+            ranking: antoinettesRawTeamList
+        };
+        const listOfContetantLeagueData = [antoinettesContestantLeagueData]
+
+        // Note: Kristin & Danny (a double elimination) share elimination order
+        // 10 and Eric & Devin (co-runners-up) share elimination order 18
+        const expectedNumberOfRounds = 18;
+
+        // Act
+        const result = await generateContestantRoundScores(testDataFetcher, parseSurvivorEntities, listOfContetantLeagueData);
+
+        // Assert
+        expect(result.rounds.length).toBe(expectedNumberOfRounds);
+
+        // Note: we are always pulling the 0th contestantRoundData because we
+        // are only inserting one contestant into the league
+        // round 0 (only testing to make sure we start is correct)
+        expect(result.rounds[0].round).toBe(0);
+        expect(result.rounds[0].contestantRoundData[0].name).toBe(antoinettesContestantLeagueData.name);
+        expect(result.rounds[0].contestantRoundData[0].roundScore).toBe(200);
+        expect(result.rounds[0].contestantRoundData[0].totalScore).toBe(200);
+
+        //// round 1..8 not testing because we aren't using them today
+
+        // round 9 (the double elimination)
+        expect(result.rounds[9].round).toBe(9);
+        expect(result.rounds[9].eliminationOrder).toBe(10);
+        expect(result.rounds[9].teamsEliminatedSoFar).toBe(11);
+        expect(result.rounds[9].contestantRoundData[0].roundScore).toBe(60);
+        expect(result.rounds[9].contestantRoundData[0].totalScore).toBe(1280);
+
+        //// round 10..16 not testing because we aren't using them today
+
+        // round 17 (the co-runners-up)
+        expect(result.rounds[17].round).toBe(17);
+        expect(result.rounds[17].contestantRoundData[0].name).toBe(antoinettesContestantLeagueData.name);
+        expect(result.rounds[17].contestantRoundData[0].roundScore).toBe(0);
+        expect(result.rounds[17].contestantRoundData[0].totalScore).toBe(1430);
     });
 });
 
