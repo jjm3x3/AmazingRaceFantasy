@@ -2,6 +2,7 @@ import parseSurvivorEntities from "@/app/parsers/survivorEntityParser";
 import { survivor47WikiTableData } from "@/__tests__/fixtures/survivor47WikiTableData";
 import { survivor49WikiTableData } from "@/__tests__/fixtures/survivor49WikiTableData";
 import { survivor50WikiTableData } from "@/__tests__/fixtures/survivor50WikiTableData";
+import { survivor51WikiTableData } from "@/__tests__/fixtures/survivor51WikiTableData";
 
 describe("parseSurvivorEntities", () => {
     it("should run", () => {
@@ -262,6 +263,52 @@ describe("parseSurvivorEntities", () => {
             ["second place", 3],
             ["winner", Number.MAX_VALUE]
         ]);
+    });
+
+    it("should give co-runners-up sharing one placement cell the same elimination order", () => {
+        // The second runner-up's row ends on a tribe cell because the
+        // placement and day cells are shared with the row above on Wikipedia
+        const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+        const listOfContestants = [
+            {
+                name: "last out",
+                col3: "Savu",
+                col4: "Eliminated9th jury member",
+                col5: "Day 25",
+                cellCount: 5
+            },
+            {
+                name: "first co-runner-up",
+                col3: "Savu",
+                col4: "Dina",
+                col5: "Co-runners-up",
+                col6: "Day 26",
+                cellCount: 6
+            },
+            {
+                name: "second co-runner-up",
+                col3: "Toka",
+                col4: "Savu",
+                cellCount: 4
+            },
+            {
+                name: "winner",
+                col3: "Savu",
+                col4: "Sole Survivor",
+                cellCount: 4
+            }
+        ];
+
+        const result = parseSurvivorEntities(listOfContestants);
+
+        expect(result.map(x => [x.teamName, x.isParticipating, x.eliminationOrder])).toEqual([
+            ["last out", false, 1],
+            ["first co-runner-up", false, 2],
+            ["second co-runner-up", false, 2],
+            ["winner", true, Number.MAX_VALUE]
+        ]);
+        expect(warnSpy).not.toHaveBeenCalled();
+        warnSpy.mockRestore();
     });
 
     it("should give a shared double-elimination placement one elimination order", () => {
@@ -656,6 +703,40 @@ describe("parseSurvivorEntities characterization against real Wikipedia rows", (
             ["Joe Hunter", false, 21],
             ["Jonathan Young", false, 22],
             ["Aubry Bracco", true, "MAX"]
+        ]);
+        expect(warnSpy).not.toHaveBeenCalled();
+        warnSpy.mockRestore();
+    });
+
+    it("should parse Survivor 51 with the co-runners-up in one elimination order", () => {
+        // Danny shares Kristin's "9th & 10th voted out" cell and Devin shares
+        // Eric's "Co-runners-up" cell, so each pair leaves together
+        const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+
+        const result = parseSurvivorEntities(survivor51WikiTableData);
+
+        expect(summarize(result)).toEqual([
+            ["Aaliyah Puglia", false, 1],
+            ["Ana Sani", false, 2],
+            ["Rob Antonson", false, 3],
+            ["Patt Cannaday", false, 4],
+            ["Jenna Doore", false, 5],
+            ["Alexis Levine", false, 6],
+            ["Linnea Capobianco", false, 7],
+            ["Ori Jean-Charles", false, 8],
+            ["Brady Booker", false, 9],
+            ["Kristin Flickinger", false, 10],
+            ["Danny Kilby", false, 10],
+            ["Lewis Kelly", false, 11],
+            ["Maggie Nestor", false, 12],
+            ["Carter Krull", false, 13],
+            ["Cristian Chavez", false, 14],
+            ["An \"Thien An\" Nguyen", false, 15],
+            ["Mike Pinsky", false, 16],
+            ["Angelica \"Jelly\" Loblack", false, 17],
+            ["Eric Macksoud", false, 18],
+            ["Devin Way", false, 18],
+            ["Sharonda Cox", true, "MAX"]
         ]);
         expect(warnSpy).not.toHaveBeenCalled();
         warnSpy.mockRestore();

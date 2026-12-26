@@ -70,9 +70,8 @@ the output.
 
 ## What the real rows look like
 
-From the `Survivor_47`, `Survivor_49` and `Survivor_50` fixtures in
-[__tests__/fixtures](../../__tests__/fixtures), plus Survivor 51 rows from the
-live Wikipedia table (no fixture yet, since that season is still airing):
+From the `Survivor_47`, `Survivor_49`, `Survivor_50` and `Survivor_51`
+fixtures in [__tests__/fixtures](../../__tests__/fixtures):
 
 | Row | col3 | col4 | col5 | col6 | col7 | col8 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -86,7 +85,9 @@ live Wikipedia table (no fixture yet, since that season is still airing):
 | Benjamin "Coach" Wade (50) | | | | | | |
 | Kristin Flickinger (51) | `Savu` | `Savu` | `9th & 10th voted out1st & 2nd jury members` | `Day 15` | | |
 | Danny Kilby (51), 5 cells | `Toka` | `Toka` | `Dina` | | | |
-| Cristian Chavez (51), 7 cells | `Savu` | `Savu` | `Dina` | | | |
+| Cristian Chavez (51, while in play), 7 cells | `Savu` | `Savu` | `Dina` | | | |
+| Eric Macksoud (51), 7 cells | `Savu` | `Savu` | `Dina` | `Co-runners-up` | `Day 26` | |
+| Devin Way (51), 5 cells | `Toka` | `Toka` | `Savu` | | | |
 | Sam Phalen (47) | `Gata` | `Runner-up` | | | | |
 | Savannah Louie (49) | `Uli` | `Sole Survivor` | | | | |
 
@@ -148,7 +149,7 @@ Only `col3`–`col8` are scanned (`col1` and `col2` are age and hometown).
 
 **Recognized placement** is matched case-insensitively against a closed
 vocabulary: `voted out`, `eliminated`, `medically evacuated`, `quit`,
-`removed`, `runner-up`, `sole survivor`. Anything else (tribe names,
+`removed`, `runner-up`, `runners-up`, `sole survivor`. Anything else (tribe names,
 `None[a]`, `Participating`) is not a placement.
 
 Matching ignores whitespace: the cell text and the vocabulary are compared
@@ -182,7 +183,7 @@ Examples:
 - Survivor 50: Coach takes `11th & 12th voted out…` and Day 16 from Chrissy.
   Charlie takes Day 11 from Angelina.
 - Survivor 51: Danny takes `9th & 10th voted out…` and Day 15 from Kristin
-  (#567).
+  (#567). Devin takes `Co-runners-up` and Day 26 from Eric.
 - Survivor 49: Jeremiah takes Day 6 from Jake. Runner-up and Sole Survivor
   take Day 26 from 2nd runner-up.
 
@@ -192,20 +193,26 @@ Examples:
 | --- | --- | --- |
 | missing | `0` | `true` |
 | contains `sole survivor` | `0` (winner) | `true` |
+| shares its finish with the row above (see "3. Filling in shared cells") | `previousKey` | `false` |
 | with whitespace removed, matches `^(\d+)(?:st\|nd\|rd\|th)(?:&\d+(?:st\|nd\|rd\|th))?votedout` | first ordinal `N` | `false` |
 | any other recognized placement (eliminated, medevac, quit, removed, runner-ups) | `previousKey + 0.5` | `false` |
 
+- The first matching line of the table applies.
 - `previousKey` is the last non-zero key in row order (starts at `0`).
 - The ordinal pattern is anchored to the start, so `2nd runner-up` is **not**
   an ordinal placement; it takes `previousKey + 0.5`.
-- Rows sharing a placement (Chrissy and Coach) get the same key, and so the
-  same elimination order (see "6. Elimination order").
+- Rows sharing a placement cell (Chrissy and Coach, or co-runners-up Eric and
+  Devin) get the same key, and so the same elimination order (see
+  "6. Elimination order"). With co-runners-up there is no separate 2nd and
+  3rd place: both leave in the last round.
 
 Examples:
 - Survivor 49: `1st` → 1, `2nd` → 2, Medevac → 2.5, `3rd` → 3, …,
   `13th` → 13, Eliminated → 13.5, 2nd runner-up → 14, Runner-up → 14.5,
   Sole Survivor → winner.
 - Survivor 50: …, `10th` → 10, Chrissy → 11, Coach → 11, `13th` → 13, ….
+- Survivor 51: …, `15th` → 15, Eliminated → 15.5, Eric → 16, Devin → 16,
+  Sole Survivor → winner.
 
 ### 5. `day` overrides
 
