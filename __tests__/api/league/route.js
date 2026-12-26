@@ -397,7 +397,52 @@ describe("POST (unit tests)", () => {
         expect(response.status).toEqual(200);
         expect(writeLeagueConfigurationData).toHaveBeenCalledWith(
             `league_configuration:active:${happyPathRequest.leagueKey}`,
-            expect.objectContaining({ "leagueStatus": "active" }));
+            expect.objectContaining({
+                "leagueStatus": "active",
+                "formId": expect.any(String)
+            }));
+    });
+
+    it("should generate a different formId for each league", async () => {
+        // Arrange
+        const request = {
+            cookies: {
+                get: jest.fn().mockImplementation(()=> validSessionCookie)
+            },
+            json: jest.fn().mockImplementation(async () => happyPathRequest)
+        };
+
+        // Act
+        await POST(request);
+        await POST(request);
+
+        // Assert
+        expect(writeLeagueConfigurationData).toHaveBeenCalledTimes(2);
+        const [firstFormId, secondFormId] = writeLeagueConfigurationData.mock.calls.map(([, config]) => config.formId);
+        expect(firstFormId).toBeTruthy();
+        expect(secondFormId).toBeTruthy();
+        expect(firstFormId).not.toEqual(secondFormId);
+    });
+
+    it("should ignore a formId in the request body", async () => {
+        // Arrange
+        const requestedFormId = "client-chosen-form-id";
+        happyPathRequest.formId = requestedFormId;
+        const request = {
+            cookies: {
+                get: jest.fn().mockImplementation(()=> validSessionCookie)
+            },
+            json: jest.fn().mockImplementation(async () => happyPathRequest)
+        };
+
+        // Act
+        const response = await POST(request);
+
+        // Assert
+        expect(response.status).toEqual(200);
+        const storedFormId = writeLeagueConfigurationData.mock.calls[0][1].formId;
+        expect(storedFormId).toBeTruthy();
+        expect(storedFormId).not.toEqual(requestedFormId);
     });
 
     it.each([

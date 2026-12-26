@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import validationPattern from "@/app/dataSources/validationPatterns";
 import * as z from "zod/v4";
@@ -82,7 +83,9 @@ export async function POST(request: NextRequest) {
         postGoogleSheetsLinkText: "which was populated using a google form.",
         competitingEntityName: body.contestantType,
         contestantLeagueDataKeyPrefix: `${body.leagueKey}:*`,
-        createdBy: userId
+        createdBy: userId,
+        // always generated here, never taken from the request, so a form page can't be guessed or chosen
+        formId: randomUUID()
     };
 
     await writeLeagueConfigurationData(leagueConfigKey, leagueConfig);
