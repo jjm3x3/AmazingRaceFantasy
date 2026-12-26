@@ -1,0 +1,60 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Typography" />
+
+{/* Storybook doesn't load the app's font, so load Inter here to show the specimens as the site renders them */}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" />
+
+export const Specimen = ({ name, details, style, children }) => (
+    <div style={{ display: 'grid', gridTemplateColumns: '14rem 1fr', gap: '1.5rem', alignItems: 'baseline', padding: '1rem 0', borderBottom: '1px solid #ebebec' }}>
+        <div>
+            <div style={{ fontWeight: 700 }}>{name}</div>
+            <div style={{ fontSize: '0.8rem', color: '#6b6b6b' }}>{details}</div>
+        </div>
+        <div style={{ fontFamily: 'Inter, sans-serif', ...style }}>{children}</div>
+    </div>
+);
+
+# Typography
+
+The site uses one typeface, [Inter](https://rsms.me/inter/), at a small set of sizes and weights. Use the styles on this page instead of picking new sizes, so text looks the same from page to page.
+
+## Typeface
+
+Inter is loaded with `next/font/google` in `app/layout.tsx` and applied to the whole page on the `<html>` element, so every page and component gets it without any extra setup. Don't set `font-family` in a component.
+
+## Headings and page text
+
+Headings use [Tailwind's font size utilities](https://tailwindcss.com/docs/font-size). Tailwind resets `h1` to `h6` to the size and weight of body text, so a heading always needs a `text-*` class, and headings stay at the regular 400 weight.
+
+<Specimen name="Site title" details=".page-title · text-3xl · 1.875rem" style={{ fontSize: '1.875rem', lineHeight: '2.25rem' }}>X Factor Fantasy</Specimen>
+<Specimen name="Page heading (h1)" details="text-3xl · 1.875rem" style={{ fontSize: '1.875rem', lineHeight: '2.25rem' }}>League Standing</Specimen>
+<Specimen name="Section heading (h2)" details="text-2xl · 1.5rem" style={{ fontSize: '1.5rem', lineHeight: '2rem' }}>League Creation</Specimen>
+<Specimen name="Subsection heading (h3)" details="text-xl · 1.25rem" style={{ fontSize: '1.25rem', lineHeight: '1.75rem' }}>Week 1</Specimen>
+<Specimen name="Notice text" details=".site-notice · text-lg · 1.125rem" style={{ fontSize: '1.125rem', lineHeight: '1.75rem' }}>Submissions are now closed for this season.</Specimen>
+<Specimen name="Body" details="default · 1rem" style={{ fontSize: '1rem', lineHeight: '1.5rem' }}>Pick the teams you think will finish first, and earn points each week they stay in the race.</Specimen>
+<Specimen name="Secondary text" details="text-sm text-gray-600 · 0.875rem" style={{ fontSize: '0.875rem', lineHeight: '1.25rem', color: '#4b5563' }}>Configuration for Amazing Race 38</Specimen>
+
+```tsx
+<h1 className="text-3xl text-center">League Standing</h1>
+<h2 className="text-2xl text-center">League Creation</h2>
+<h3 className="text-xl">Login</h3>
+```
+
+## Form and component text
+
+The form components set their own text styles in their SCSS modules. Use the components rather than restyling their labels and messages.
+
+<Specimen name="Field label" details="TextInput, Select · 0.85rem · 700 · letter-spacing 0.3px · capitalized" style={{ fontSize: '0.85rem', fontWeight: 700, letterSpacing: '0.3px', textTransform: 'capitalize' }}>league name</Specimen>
+<Specimen name="Checkbox label" details="CheckboxToggle · 0.8rem · 600" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Show Elimination Status</Specimen>
+<Specimen name="Error message" details="errorMessage, TextInput · 0.85rem · 600 · line height 1.1rem · $errorRed" style={{ fontSize: '0.85rem', fontWeight: 600, lineHeight: '1.1rem', color: '#BF0711' }}>This field is required.</Specimen>
+<Specimen name="Error icon" details="errorMessage, TextInput · 0.7rem · 900" style={{ fontSize: '0.7rem', fontWeight: 900, color: '#BF0711' }}>!</Specimen>
+
+## Weights
+
+- **400 (regular):** body text and all headings.
+- **600 (semibold):** checkbox labels, error messages and definition terms.
+- **700 (bold):** field labels.
+- **900 (black):** the error icon only.
+
+Text colors come from [Colors](?path=/docs/colors--docs).
