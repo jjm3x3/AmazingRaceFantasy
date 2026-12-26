@@ -44,17 +44,31 @@ S3_BUCKET_NAME="league-data-nonprod-backup"
 - `npm run lint`: Runs our linter, built in ESLint. If you want to autofix the problems, run `npm run lint:fix`.
 - `npm run storybook`: Runs the design system with live reload at [http://localhost:6006](http://localhost:6006). Read [design system](#design-system) for more information.
 - `npm run build:design-system`: Rebuilds the design system that `npm run dev` serves at `/design-system`.
+- `npm run check:design-system`: Checks that every design system component has a story and a `docs.mdx`. Runs in CI.
 
 ### Design System
 <a name="design-system"></a>
 
-The design system is a [Storybook](https://storybook.js.org/) of the components in `app/components/baseComponents/`, with a docs page and stories for each one.
+The design system is a [Storybook](https://storybook.js.org/) of the shared components in `app/components/baseComponents/`. Build UI from these components instead of raw HTML elements like `<button>`, `<select>` or `<input>`, or one-off components, so the site stays consistent and a fix to a component reaches every page that uses it.
+
+**What's in it:**
+- **Introduction:** the landing page Storybook opens on, with an overview and links to everything else (`app/components/baseComponents/introduction.mdx`).
+- **Colors:** the shared color palette from `styles/_colors.scss` and how to use it in SCSS (`app/components/baseComponents/styles/colors.mdx`).
+- **Typography:** the Inter typeface, heading and body text sizes, and form text styles (`app/components/baseComponents/styles/typography.mdx`).
+- **Components:** a docs page and stories for each component: Button, CheckboxToggle, GoogleButton, Select, Table and TextInput. Each docs page lists the component's props and shows a live example.
+
+**Using a component:** each component's docs page has a Usage section with its exact import and an example.
 
 **Viewing it:** `npm run dev` builds the design system into `public/design-system/` and serves it at [http://localhost:3000/design-system](http://localhost:3000/design-system). It's for local development only: `npm run build` doesn't build it, so it isn't deployed. `public/design-system/` is generated, so it's gitignored.
 
-**Working on it:** the copy at `/design-system` doesn't update while you edit. To see changes to components, stories or `docs.mdx` files as you make them, run `npm run storybook` and open [http://localhost:6006](http://localhost:6006). To refresh `/design-system` without restarting the dev server, run `npm run build:design-system`.
+**Working on it:** the copy at `/design-system` doesn't update while you edit. To see changes to components, stories or `.mdx` files as you make them, run `npm run storybook` and open [http://localhost:6006](http://localhost:6006). To refresh `/design-system` without restarting the dev server, run `npm run build:design-system`.
 
-The Storybook config is in `.storybook/`. See "Design system components" in `AGENTS.md` for the stories and docs every component needs.
+**Adding or changing a component:**
+1. Put the component in its own folder in `app/components/baseComponents/components/`.
+1. Add a `*.stories.tsx` file and a `docs.mdx` next to it. The design-system agent skill (`.agents/skills/design-system/SKILL.md`) writes both from its templates. In Claude Code, run `/design-system <component>`.
+1. Run `npm run build:design-system` and fix any errors.
+
+`npm run check:design-system` runs in CI and fails when a component folder is missing its story or `docs.mdx`. The Storybook config is in `.storybook/`. See "Design system components" in `AGENTS.md` for the full rules.
 
 
 ### Seeding The DB
