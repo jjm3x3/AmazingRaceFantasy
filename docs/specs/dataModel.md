@@ -170,6 +170,10 @@ its formId rather than by the league's slug. The id is random, so the page
 can't be found by guessing from the league name. This key space only maps
 that id back to the league.
 
+**Never show a `formId` on a public page**, or pass it to a client component
+one renders: anyone who has it can reach the form. The League Details page
+lists the rest of the league configuration but leaves it out.
+
 **The form document holds the link and nothing else.** The league
 configuration stays the source of truth for everything about the league,
 its form included. Do not add fields here: anything the form page needs
