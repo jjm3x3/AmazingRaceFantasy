@@ -38,6 +38,7 @@ flowchart LR
     browser -- "signs in" --> google["Google Identity"]
     app -- "verifies ID token" --> google
     app -- "cast and eliminations" --> wiki["Wikipedia API"]
+    app -- "creates league sheets" --> sheets["Google Sheets<br/>and Drive APIs"]
     app <-- "leagues, rankings,<br/>users, forms" --> redis[("Upstash Redis")]
     cron["Vercel cron, daily"] --> app
     app -- "backup" --> s3[("S3")]
@@ -49,6 +50,7 @@ flowchart LR
 | Redis | The only database | No page works: the layout reads the league list for the nav |
 | Wikipedia | Cast and eliminations, cached for 1 hour | Pages that show or score the cast can fail; league details and editing don't use it |
 | Google Identity | Sign in and account creation | Nobody can sign in; existing sessions last until they expire |
+| Google Sheets and Drive | The sheet created with each league | Leagues can't be created; everything else works |
 | S3 | Daily copy of the database | Only the backup fails |
 
 ## Main flows
@@ -80,7 +82,8 @@ on Wikipedia or to a parser changes past rounds too.
 
 ### League lifecycle
 
-A league is created active, together with its form. Its owner can edit it,
+A league is created active, together with its form and a Google Sheet for
+its rankings. Its owner can edit it,
 and archiving it deletes the form. Archived leagues stay readable, at a new
 URL. See [createLeague.md](createLeague.md) and
 [updateLeague.md](updateLeague.md).
@@ -93,7 +96,9 @@ the rankings of each league it lists. It runs for production after CI on
 `main`, and can be run by hand.
 
 Planned: players submit rankings through a form page in the app
-([#458](https://github.com/jjm3x3/AmazingRaceFantasy/issues/458)).
+([#458](https://github.com/jjm3x3/AmazingRaceFantasy/issues/458)), which
+checks them and writes them to the league's sheet
+([#610](https://github.com/jjm3x3/AmazingRaceFantasy/issues/610)).
 
 ### Identity and permissions
 
