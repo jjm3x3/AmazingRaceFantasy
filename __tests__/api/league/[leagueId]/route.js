@@ -221,6 +221,26 @@ describe("PUT (unit tests)", () => {
         );
     });
 
+    it.each([
+        ["left out of the body", undefined],
+        ["sent in the body", "https://some.other.url"]
+    ])("should keep the sheet the app created when googleSheetUrl is %s", async (_description, googleSheetUrl) => {
+        // Arrange
+        storedLeagueConfiguration.googleSheetId = "testSheetId";
+
+        // Act
+        const response = await PUT(makeRequest({ ...happyPathRequest, googleSheetUrl }), makeContext());
+
+        // Assert
+        expect(response.status).toEqual(200);
+        expect(updateLeagueConfigurationData).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({
+                googleSheetId: "testSheetId",
+                googleSheetUrl: "https://original.url"
+            }));
+    });
+
     it("should not add parserOptions when none are stored", async () => {
         // Act
         await PUT(makeRequest(happyPathRequest), makeContext());
