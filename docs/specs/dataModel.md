@@ -4,7 +4,7 @@ Issue: [#562 Document our data model (keyspaces)](https://github.com/jjm3x3/Amaz
 [#561 Create/Add form key&value pair](https://github.com/jjm3x3/AmazingRaceFantasy/issues/561)
 
 Source: [app/dataSources/dbFetch.tsx](../../app/dataSources/dbFetch.tsx), [scripts/](../../scripts/)
-Tests: [__tests__/dataSources/dbFetch.js](../../__tests__/dataSources/dbFetch.js) covers the `SCAN` lookups and the create write; callers mock `dbFetch.tsx` in [__tests__/api/](../../__tests__/api/) and [__tests__/utils/pages.js](../../__tests__/utils/pages.js)
+Tests: [__tests__/dataSources/dbFetch.js](../../__tests__/dataSources/dbFetch.js) covers the `SCAN` lookups and the create and update writes; callers mock `dbFetch.tsx` in [__tests__/api/](../../__tests__/api/) and [__tests__/utils/pages.js](../../__tests__/utils/pages.js)
 
 This is the **current** data model: every key space in the database, the
 shape of its values, and which code reads and writes it. The choices behind
@@ -12,8 +12,8 @@ it are collected under "Decisions", and the places it falls short under
 "Gaps in the current code", at the end.
 
 The one exception is the **form** key space, which is only partly built:
-creating a league writes its form, but no code reads or deletes forms yet.
-Its section says which issues will add that code.
+creating a league writes its form and archiving deletes it, but no code
+reads forms yet. Its section says which issues will add that code.
 
 ## Overview
 
@@ -77,7 +77,7 @@ Value (`ILeagueConfigurationData`):
 | `contestantLeagueDataKeyPrefix` | string | `amazing_race:37:*` | `<league key>:*` on create. A `SCAN` pattern, not a literal prefix. |
 | `createdBy` | string, optional | `7f9c2b1e-…` | The creating user's `userId`. Missing on leagues seeded before the create page existed. |
 | `parserOptions` | `ParserOptions`, optional | `{ "dayOverrides": [3, 7] }` | Set by hand only. Passed unchanged to the wiki parser. |
-| `formId` | string, optional | `0b8e4d6a-…` | The league's formId, pointing at `form:<formId>`. A `randomUUID()` on create. To be removed on archive ([#579](https://github.com/jjm3x3/AmazingRaceFantasy/issues/579), not built yet). Missing on leagues created before forms existed. |
+| `formId` | string, optional | `0b8e4d6a-…` | The league's formId, pointing at `form:<formId>`. A `randomUUID()` on create. Removed on archive. Missing on archived leagues, and on active leagues created before forms existed or made active again after being archived. |
 
 `ParserOptions` (`app/models/ParserOptions.tsx`):
 
@@ -94,7 +94,7 @@ Readers and writers:
 | Edit page `app/league/[showStatus]/[showNameAndSeason]/configuration/page.tsx` | Read one | `getLeagueConfigurationData`, 404 when missing |
 | `POST /api/league` (`app/api/league/route.ts`) | Create | `writeLeagueConfigurationData` → one `MULTI`: `json.set` the configuration and its form. Caller must be logged in and have role `showAdmin`. |
 | `PUT /api/league/[leagueId]` (`app/api/league/[leagueId]/route.ts`) | Find, read, update | `getAllKeys("league_configuration:*:<leagueId>")` to find the one key whatever its status (404 if none, 409 if several); caller must equal `createdBy`; `updateLeagueConfigurationData` |
-| `updateLeagueConfigurationData` | Move and write | One `MULTI`: `DEL` the old key, `json.set` `league_configuration:<new status>:<league key>` |
+| `updateLeagueConfigurationData` | Move and write | One `MULTI`: `DEL` the old key, `json.set` `league_configuration:<new status>:<league key>`, and when the new status is `archive`, leave out `formId` and `DEL` `form:<formId>` |
 | `scripts/syncToDev.mjs` | Copy | Copies every `league_configuration:*` document from prod (read-only token) into the dev database |
 | `scripts/readDb.mjs` | Read | Debug: scans `league_configuration:*` and reads `league_configuration:active:survivor:49` |
 | `scripts/seedDb.mjs` | Write (disabled) | `_recreateLeagueConfigurationData` is kept but not called; new leagues are made through the create page. The only file-based configuration left is `app/leagueConfiguration/AmazingRace_37.js`. |
@@ -185,13 +185,13 @@ Value (`IFormData`):
 The link goes both ways: `formId` in the league configuration points here,
 and `leagueConfigurationKey` points back.
 
-- Only active leagues have a form. The form is to be deleted, and `formId`
-  removed from the configuration, when the league is archived. So
-  `leagueConfigurationKey` always names the `active` key, and the move to
-  `league_configuration:archive:…` never leaves it pointing at an old key.
-  **Until [#579](https://github.com/jjm3x3/AmazingRaceFantasy/issues/579)
-  adds that**, archiving a league keeps both, and its form points at the old
-  `active` key.
+- Only active leagues have a form. Archiving the league deletes the form and
+  removes `formId` from the configuration, in the same transaction that
+  moves the configuration. So `leagueConfigurationKey` always names the
+  `active` key, and the move to `league_configuration:archive:…` never
+  leaves it pointing at an old key.
+- A league archived before that was built keeps both until it is next saved.
+- Making an archived league active again does not give it a new form.
 - `PUT /api/league/[leagueId]` keeps `formId` on other edits, because it
   spreads the stored configuration before applying the form fields.
 
@@ -201,7 +201,7 @@ Readers and writers:
 | --- | --- | --- |
 | `POST /api/league` | Create: `writeLeagueConfigurationData` writes `form:<formId>` in the same `MULTI` as the configuration | Built in [#577](https://github.com/jjm3x3/AmazingRaceFantasy/issues/577) |
 | Form page | Read one: `form:<formId>`, then the configuration it names; 404 when either is missing | Not built: [#563](https://github.com/jjm3x3/AmazingRaceFantasy/issues/563), [#576](https://github.com/jjm3x3/AmazingRaceFantasy/issues/576) |
-| `PUT /api/league/[leagueId]` on archive | Delete `form:<formId>`, remove `formId` from the configuration | Not built: [#579](https://github.com/jjm3x3/AmazingRaceFantasy/issues/579) |
+| `PUT /api/league/[leagueId]` on archive | Delete: `updateLeagueConfigurationData` deletes `form:<formId>` and removes `formId` from the configuration in the same `MULTI` as the move | Built in [#579](https://github.com/jjm3x3/AmazingRaceFantasy/issues/579) |
 | `GET /api/backup` | Backs it up with every other key; no change needed, since the value is JSON | — |
 
 ## Whole-database access

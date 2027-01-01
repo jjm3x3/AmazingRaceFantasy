@@ -123,6 +123,8 @@ export async function writeLeagueConfigurationData(leagueConfigurationKey: strin
     await tx.exec();
 }
 
+// Overwrites a league's configuration, moving it to a new key when its status changes. Only active
+// leagues have a form, so storing a league as archived also deletes its form and the link to it.
 export async function updateLeagueConfigurationData(leagueConfigurationKey: string, leagueConfiguration: ILeagueConfigurationData): Promise<void> {
     if (leagueConfigurationKey === undefined) {
         throw new Error("Unable to writeLeagueConfigurationData. Provided param 'leagueConfigurationKey' is undefined but must have a value\"");
@@ -139,11 +141,16 @@ export async function updateLeagueConfigurationData(leagueConfigurationKey: stri
     const leagueStatusAndKeyPrefix = leagueConfigurationKey.replace("league_configuration:", "");
     const statusSeparatorIndex = leagueStatusAndKeyPrefix.indexOf(":");
     const leagueKeyWithoutStatus = leagueStatusAndKeyPrefix.slice(statusSeparatorIndex + 1);
-    const leagueConfigString = JSON.stringify(leagueConfiguration);
+    const { formId, ...leagueConfigurationWithoutForm } = leagueConfiguration;
+    const isArchived = leagueConfiguration.leagueStatus === "archive";
+    const leagueConfigString = JSON.stringify(isArchived ? leagueConfigurationWithoutForm : leagueConfiguration);
     const newLeagueConfigKey = `league_configuration:${leagueConfiguration.leagueStatus}:${leagueKeyWithoutStatus}`;
     const tx = redis.multi();
     tx.del(leagueConfigurationKey);
     tx.json.set(newLeagueConfigKey, "$", leagueConfigString);
+    if (isArchived && formId) {
+        tx.del(`form:${formId}`);
+    }
     await tx.exec();
 }
 
