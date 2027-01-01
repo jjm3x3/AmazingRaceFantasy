@@ -4,11 +4,13 @@
 
 jest.mock("google-auth-library");
 jest.mock("../../../app/dataSources/dbFetch");
+jest.mock("../../../app/dataSources/googleSheets");
 import * as sessionModule from "../../../app/api/session/session";
 import { OAuth2Client } from "google-auth-library";
 import { writeLeagueConfigurationData, getUser, getAllKeys } from "@/app/dataSources/dbFetch";
+import { createLeagueSheet } from "@/app/dataSources/googleSheets";
 import { POST } from "@/app/api/league/route.ts";
-import { invalidJsonBodyErrorMessage } from "@/app/api/errors/messages";
+import { invalidJsonBodyErrorMessage, badGatewayErrorMessage } from "@/app/api/errors/messages";
 
 let testAuthData = {}
 let happyPathRequest = {}
@@ -36,6 +38,10 @@ writeLeagueConfigurationData.mockImplementation(() => {
 
 const ourUserId = "ourUserId67C20C65-064D-444C-9AC0-DB5E14A38863";
 const validSessionCookie = { name: "session", value: "header.payload.signature" };
+const createdSheet = {
+    googleSheetId: "testSheetId",
+    googleSheetUrl: "https://docs.google.com/spreadsheets/d/testSheetId/edit"
+};
 
 jest.mock("../../../app/api/session/session", ()=> {
     const actual = jest.requireActual("../../../app/api/session/session");
@@ -69,6 +75,8 @@ beforeEach(() => {
         return Promise.resolve([]);
     });
 
+    createLeagueSheet.mockResolvedValue(createdSheet);
+
 });
 
 afterEach(() => {
@@ -80,7 +88,6 @@ describe("POST (unit tests)", () => {
         happyPathRequest = {
             token: "testToken",
             wikiPageName: "someName",
-            googleSheetUrl: "https://some.url",
             leagueStatus: "active",
             wikiSectionHeader: "Show Contestants",
             contestantType: "team",
@@ -241,136 +248,6 @@ describe("POST (unit tests)", () => {
         // Assert
         expect(response).not.toBeNull();
         expect(response.status).toEqual(200);
-    });
-
-    it("should return a 400 when missing googleSheetUrl", async () => {
-        // Aarrange
-        happyPathRequest.googleSheetUrl = null;
-        const request = {
-            cookies: {
-                get: jest.fn().mockImplementation(()=> {
-                    return validSessionCookie
-                })
-            },
-            json: jest.fn().mockImplementation(async () => {
-                return happyPathRequest
-            })
-        };
-
-        // Act
-        const response = await POST(request);
-
-        // Assert
-        expect(response).not.toBeNull();
-        expect(response.status).toEqual(400);
-
-        const rawBody = await response.body.getReader().read()
-        const bodyString = new TextDecoder().decode(rawBody.value)
-        expect(bodyString).toContain("googleSheetUrl");
-    });
-
-    it("should return a 400 when googleSheetUrl is invalid probably has spaces", async () => {
-        // Aarrange
-        happyPathRequest.googleSheetUrl = "not a url";
-        const request = {
-            cookies: {
-                get: jest.fn().mockImplementation(()=> {
-                    return validSessionCookie
-                })
-            },
-            json: jest.fn().mockImplementation(async () => {
-                return happyPathRequest
-            })
-        };
-
-        // Act
-        const response = await POST(request);
-
-        // Assert
-        expect(response).not.toBeNull();
-        expect(response.status).toEqual(400);
-
-        const rawBody = await response.body.getReader().read()
-        const bodyString = new TextDecoder().decode(rawBody.value)
-        expect(bodyString).toContain("googleSheetUrl");
-    });
-
-    it("should return a 400 when googleSheetUrl is invalid probably doens't have a scheme", async () => {
-        // Aarrange
-        happyPathRequest.googleSheetUrl = "sup";
-        const request = {
-            cookies: {
-                get: jest.fn().mockImplementation(()=> {
-                    return validSessionCookie
-                })
-            },
-            json: jest.fn().mockImplementation(async () => {
-                return happyPathRequest
-            })
-        };
-
-        // Act
-        const response = await POST(request);
-
-        // Assert
-        expect(response).not.toBeNull();
-        expect(response.status).toEqual(400);
-
-        const rawBody = await response.body.getReader().read()
-        const bodyString = new TextDecoder().decode(rawBody.value)
-        expect(bodyString).toContain("googleSheetUrl");
-    });
-
-    it("should return a 400 when googleSheetUrl has a insecure http scheme", async () => {
-        // Aarrange
-        happyPathRequest.googleSheetUrl = "http:sup";
-        const request = {
-            cookies: {
-                get: jest.fn().mockImplementation(()=> {
-                    return validSessionCookie
-                })
-            },
-            json: jest.fn().mockImplementation(async () => {
-                return happyPathRequest
-            })
-        };
-
-        // Act
-        const response = await POST(request);
-
-        // Assert
-        expect(response).not.toBeNull();
-        expect(response.status).toEqual(400);
-
-        const rawBody = await response.body.getReader().read()
-        const bodyString = new TextDecoder().decode(rawBody.value)
-        expect(bodyString).toContain("googleSheetUrl");
-    });
-
-    it("should return a 400 when googleSheetUrl has a invalid domain", async () => {
-        // Aarrange
-        happyPathRequest.googleSheetUrl = "https:sup_blah_{_ga*b;ge_d^ta"; // the '^' is what breaks the domain regex
-        const request = {
-            cookies: {
-                get: jest.fn().mockImplementation(()=> {
-                    return validSessionCookie
-                })
-            },
-            json: jest.fn().mockImplementation(async () => {
-                return happyPathRequest
-            })
-        };
-
-        // Act
-        const response = await POST(request);
-
-        // Assert
-        expect(response).not.toBeNull();
-        expect(response.status).toEqual(400);
-
-        const rawBody = await response.body.getReader().read()
-        const bodyString = new TextDecoder().decode(rawBody.value)
-        expect(bodyString).toContain("googleSheetUrl");
     });
 
     it.each([
@@ -817,7 +694,7 @@ describe("POST (unit tests)", () => {
         expect(writeLeagueConfigurationData).toHaveBeenCalledWith(
             expect.anything(),
             expect.objectContaining({
-                "googleSheetUrl": happyPathRequest.googleSheetUrl,
+                "googleSheetUrl": createdSheet.googleSheetUrl,
             }));
     });
 
@@ -1015,6 +892,146 @@ describe("POST (unit tests)", () => {
             expect.objectContaining({
                 "createdBy": ourUserId
             }));
+    });
+
+    it("should ignore a googleSheetUrl in the body and store the created sheet", async () => {
+        // Arrange
+        happyPathRequest.googleSheetUrl = "https://some.url";
+        const request = {
+            cookies: {
+                get: jest.fn().mockImplementation(()=> {
+                    return validSessionCookie
+                })
+            },
+            json: jest.fn().mockImplementation(async () => {
+                return happyPathRequest
+            })
+        };
+
+        // Act
+        const response = await POST(request);
+
+        // Assert
+        expect(response.status).toEqual(200);
+        expect(createLeagueSheet).toHaveBeenCalledTimes(1);
+        expect(createLeagueSheet).toHaveBeenCalledWith(leagueConfigKey);
+        expect(writeLeagueConfigurationData).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining(createdSheet));
+    });
+
+    it("should return a 502 and store nothing when the google sheet can't be created", async () => {
+        // Arrange
+        const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+        createLeagueSheet.mockRejectedValueOnce(new Error("google is down"));
+        const request = {
+            cookies: {
+                get: jest.fn().mockImplementation(()=> {
+                    return validSessionCookie
+                })
+            },
+            json: jest.fn().mockImplementation(async () => {
+                return happyPathRequest
+            })
+        };
+
+        // Act
+        const response = await POST(request);
+
+        // Assert
+        expect(response.status).toEqual(502);
+        expect(await response.json()).toEqual({ error: badGatewayErrorMessage });
+        expect(writeLeagueConfigurationData).not.toHaveBeenCalled();
+        consoleErrorSpy.mockRestore();
+    });
+
+    it("should log the unused google sheet when the league can't be stored", async () => {
+        // Arrange
+        const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+        writeLeagueConfigurationData.mockRejectedValueOnce(new Error("redis is down"));
+        const request = {
+            cookies: {
+                get: jest.fn().mockImplementation(()=> {
+                    return validSessionCookie
+                })
+            },
+            json: jest.fn().mockImplementation(async () => {
+                return happyPathRequest
+            })
+        };
+
+        // Act
+        await expect(POST(request)).rejects.toThrow("redis is down");
+
+        // Assert
+        expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining(createdSheet.googleSheetId));
+        consoleErrorSpy.mockRestore();
+    });
+
+    it("should not create a google sheet when the user is not a show admin", async () => {
+        // Arrange
+        getUser.mockImplementation(() => Promise.resolve({ role: "anybody" }));
+        const request = {
+            cookies: {
+                get: jest.fn().mockImplementation(()=> {
+                    return validSessionCookie
+                })
+            },
+            json: jest.fn().mockImplementation(async () => {
+                return happyPathRequest
+            })
+        };
+
+        // Act
+        const response = await POST(request);
+
+        // Assert
+        expect(response.status).toEqual(403);
+        expect(createLeagueSheet).not.toHaveBeenCalled();
+    });
+
+    it("should not create a google sheet when the body is invalid", async () => {
+        // Arrange
+        happyPathRequest.wikiPageName = "not a page name!";
+        const request = {
+            cookies: {
+                get: jest.fn().mockImplementation(()=> {
+                    return validSessionCookie
+                })
+            },
+            json: jest.fn().mockImplementation(async () => {
+                return happyPathRequest
+            })
+        };
+
+        // Act
+        const response = await POST(request);
+
+        // Assert
+        expect(response.status).toEqual(400);
+        expect(createLeagueSheet).not.toHaveBeenCalled();
+    });
+
+    it("should not create a google sheet when the league already exists", async () => {
+        // Arrange
+        getAllKeys.mockImplementation(() => Promise.resolve([`league_configuration:archive:${leagueConfigKey}`]));
+        const request = {
+            cookies: {
+                get: jest.fn().mockImplementation(()=> {
+                    return validSessionCookie
+                })
+            },
+            json: jest.fn().mockImplementation(async () => {
+                return happyPathRequest
+            })
+        };
+
+        // Act
+        const response = await POST(request);
+
+        // Assert
+        expect(response.status).toEqual(409);
+        expect(createLeagueSheet).not.toHaveBeenCalled();
     });
 
     it("should return a 401 when POST session cookie is missing", async () => {

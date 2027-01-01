@@ -68,7 +68,8 @@ Value (`ILeagueConfigurationData`):
 | --- | --- | --- | --- |
 | `wikiPageUrl` | string | `https://en.wikipedia.org/wiki/The_Amazing_Race_37` | `https://en.wikipedia.org/wiki/` + form `wikiPageName` |
 | `wikiApiUrl` | string | `https://en.wikipedia.org/w/api.php?action=parse&format=json&page=The_Amazing_Race_37` | Derived from `wikiPageName` |
-| `googleSheetUrl` | string | `https://docs.google.com/spreadsheets/d/…` | Form |
+| `googleSheetUrl` | string | `https://docs.google.com/spreadsheets/d/…` | The URL of the sheet created with the league. On leagues without a `googleSheetId`, the URL a user entered when creating or editing the league. |
+| `googleSheetId` | string, optional | `1AbC…` | The id of the sheet created with the league. Missing on leagues created before the app made sheets ([#578](https://github.com/jjm3x3/AmazingRaceFantasy/issues/578)). |
 | `leagueStatus` | `"active"` \| `"archive"` | `archive` | Form. Always equals the status in the key. |
 | `castPhrase` | string | `Contestants` | Form `wikiSectionHeader`; the wiki section that lists the cast |
 | `preGoogleSheetsLinkText` | string | `This season's contestant data has been sourced from` | Constant on create |
@@ -95,7 +96,7 @@ Readers and writers:
 | `POST /api/league` (`app/api/league/route.ts`) | Create | `writeLeagueConfigurationData` → one `MULTI`: `json.set` the configuration and its form. Caller must be logged in and have role `showAdmin`. |
 | `PUT /api/league/[leagueId]` (`app/api/league/[leagueId]/route.ts`) | Find, read, update | `getAllKeys("league_configuration:*:<leagueId>")` to find the one key whatever its status (404 if none, 409 if several); caller must equal `createdBy`; `updateLeagueConfigurationData` |
 | `updateLeagueConfigurationData` | Move and write | One `MULTI`: `DEL` the old key, `json.set` `league_configuration:<new status>:<league key>`, and when the new status is `archive`, leave out `formId` and `DEL` `form:<formId>` |
-| `scripts/syncToDev.mjs` | Copy | Copies every `league_configuration:*` document from prod (read-only token) into the dev database |
+| `scripts/syncToDev.mjs` | Copy | Copies every `league_configuration:*` document from prod (read-only token) into the dev database. A copied `googleSheetId` names a production sheet, which development credentials can't write to; to be fixed with [#603](https://github.com/jjm3x3/AmazingRaceFantasy/issues/603). |
 | `scripts/readDb.mjs` | Read | Debug: scans `league_configuration:*` and reads `league_configuration:active:survivor:49` |
 | `scripts/seedDb.mjs` | Write (disabled) | `_recreateLeagueConfigurationData` is kept but not called; new leagues are made through the create page. The only file-based configuration left is `app/leagueConfiguration/AmazingRace_37.js`. |
 
