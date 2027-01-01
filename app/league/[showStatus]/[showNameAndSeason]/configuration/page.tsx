@@ -34,7 +34,8 @@ export default async function LeagueConfigurationEdit({ params }: {
         showSeason,
         contestantType: leagueConfigurationData.competitingEntityName,
         leagueStatus: leagueConfigurationData.leagueStatus,
-        googleSheetUrl: leagueConfigurationData.googleSheetUrl
+        // left out when the app created the sheet, since its url can't be changed
+        googleSheetUrl: leagueConfigurationData.googleSheetId ? undefined : leagueConfigurationData.googleSheetUrl ?? ""
     };
 
     return (

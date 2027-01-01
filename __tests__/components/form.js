@@ -18,8 +18,7 @@ const testFormData = {
     wikiSectionHeader: "test",
     showName: "amazing_race",
     showSeason: "37",
-    contestantType: "test with space",
-    googleSheetUrl: "https://test.com"
+    contestantType: "test with space"
 }
 
 global.fetch = jest.fn(() =>
@@ -61,6 +60,34 @@ describe("LeagueConfigurationForm", ()=> {
         expect(queryByTestId("test-select-leagueStatus")).toBeNull();
     });
 
+    it("should render a form without a google sheet url, since the app creates the sheet", ()=> {
+        const { queryByTestId } = render(<LeagueConfigurationForm/>);
+
+        // assert
+        expect(queryByTestId("test-input-googleSheetUrl")).toBeNull();
+    });
+
+    it("should disable submit while a league is being created", async ()=> {
+        // arrange
+        const { getByTestId } = render(<LeagueConfigurationForm/>);
+        fireEvent.change(getByTestId("test-input-wikiPageName"), {target: { value: testFormData.wikiPageName }});
+        fireEvent.change(getByTestId("test-input-wikiSectionHeader"), {target: { value: testFormData.wikiSectionHeader }});
+        fireEvent.change(getByTestId("test-input-showSeason"), {target: { value: testFormData.showSeason }});
+        fireEvent.change(getByTestId("test-input-contestantType"), {target: { value: testFormData.contestantType }});
+        const submitButton = getByTestId("test-button-leagueConfigurationSubmit");
+        await waitFor(()=> expect(submitButton).toBeEnabled());
+        fetchMock.mockClear();
+        fetchMock.mockImplementation(() => new Promise(() => {}));
+
+        // act
+        fireEvent.click(submitButton);
+        fireEvent.click(submitButton);
+
+        // assert
+        expect(submitButton).toBeDisabled();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
     it("should submit a form on success", ()=> {
         const { getByTestId, queryByTestId } = render(<LeagueConfigurationForm/>);
 
@@ -75,8 +102,6 @@ describe("LeagueConfigurationForm", ()=> {
         fireEvent.change(showSeasonElm, {target: { value: testFormData.showSeason }});
         const contestantTypeElm = getByTestId("test-input-contestantType");
         fireEvent.change(contestantTypeElm, {target: { value: testFormData.contestantType }});
-        const googleSheetUrlElm = getByTestId("test-input-googleSheetUrl");
-        fireEvent.change(googleSheetUrlElm, {target: { value: testFormData.googleSheetUrl }});
         fireEvent.click(getByTestId("test-button-leagueConfigurationSubmit"));
 
         // assert
@@ -92,7 +117,6 @@ describe("LeagueConfigurationForm", ()=> {
         fireEvent.change(getByTestId("test-select-showName"), {target: { value: testFormData.showName }});
         fireEvent.change(getByTestId("test-input-showSeason"), {target: { value: testFormData.showSeason }});
         fireEvent.change(getByTestId("test-input-contestantType"), {target: { value: testFormData.contestantType }});
-        fireEvent.change(getByTestId("test-input-googleSheetUrl"), {target: { value: testFormData.googleSheetUrl }});
 
         // act
         fireEvent.click(getByTestId("test-button-leagueConfigurationSubmit"));
@@ -114,14 +138,12 @@ describe("LeagueConfigurationForm", ()=> {
         const showNameElm = getByTestId("test-select-showName");
         const showSeasonElm = getByTestId("test-input-showSeason");
         const contestantTypeElm = getByTestId("test-input-contestantType");
-        const googleSheetUrlElm = getByTestId("test-input-googleSheetUrl");
 
         fireEvent.change(wikiPageNameElm, {target: { value: testFormData.wikiPageName }});
         fireEvent.change(wikiSectionHeaderElm, {target: { value: testFormData.wikiSectionHeader }});
         fireEvent.change(showNameElm, {target: { value: testFormData.showName }});
         fireEvent.change(showSeasonElm, {target: { value: testFormData.showSeason }});
         fireEvent.change(contestantTypeElm, {target: { value: testFormData.contestantType }});
-        fireEvent.change(googleSheetUrlElm, {target: { value: testFormData.googleSheetUrl }});
 
         const expectedLeagueKey = testFormData.showName + ":" + testFormData.showSeason;
 
@@ -183,7 +205,6 @@ describe("LeagueConfigurationForm", ()=> {
         const showNameElm = getByTestId("test-select-showName");
         const showSeasonElm = getByTestId("test-input-showSeason");
         const contestantTypeElm = getByTestId("test-input-contestantType");
-        const googleSheetUrlElm = getByTestId("test-input-googleSheetUrl");
 
         // act 
         fireEvent.change(wikiPageNameElm, {target: { value: testFormData.wikiPageName }});
@@ -191,7 +212,6 @@ describe("LeagueConfigurationForm", ()=> {
         fireEvent.change(showNameElm, {target: { value: testFormData.showName }});
         fireEvent.change(showSeasonElm, {target: { value: testFormData.showSeason }});
         fireEvent.change(contestantTypeElm, {target: { value: testFormData.contestantType }});
-        fireEvent.change(googleSheetUrlElm, {target: { value: testFormData.googleSheetUrl }});
         fireEvent.click(getByTestId("test-button-leagueConfigurationSubmit"));
         
         // assert
@@ -217,7 +237,6 @@ describe("LeagueConfigurationForm", ()=> {
         fireEvent.change(getByTestId("test-select-showName"), {target: { value: testFormData.showName }});
         fireEvent.change(getByTestId("test-input-showSeason"), {target: { value: testFormData.showSeason }});
         fireEvent.change(getByTestId("test-input-contestantType"), {target: { value: testFormData.contestantType }});
-        fireEvent.change(getByTestId("test-input-googleSheetUrl"), {target: { value: testFormData.googleSheetUrl }});
         fireEvent.click(getByTestId("test-button-leagueConfigurationSubmit"));
 
         // assert
@@ -236,7 +255,6 @@ describe("LeagueConfigurationForm", ()=> {
         const showNameElm = getByTestId("test-select-showName");
         const showSeasonElm = getByTestId("test-input-showSeason");
         const contestantTypeElm = getByTestId("test-input-contestantType");
-        const googleSheetUrlElm = getByTestId("test-input-googleSheetUrl");
         const formBtn = getByTestId("test-button-leagueConfigurationSubmit");
 
         // act 
@@ -246,7 +264,6 @@ describe("LeagueConfigurationForm", ()=> {
         fireEvent.change(showSeasonElm, {target: { value: testFormData.showSeason }});
         // This is an invalid value for the contestant type
         fireEvent.change(contestantTypeElm, {target: { value: "2@$%$sdfsd" }});
-        fireEvent.change(googleSheetUrlElm, {target: { value: "https://test.com" }});
 
         // assert
         await waitFor(()=> {
@@ -263,7 +280,6 @@ describe("LeagueConfigurationForm", ()=> {
         const showNameElm = getByTestId("test-select-showName");
         const showSeasonElm = getByTestId("test-input-showSeason");
         const contestantTypeElm = getByTestId("test-input-contestantType");
-        const googleSheetUrlElm = getByTestId("test-input-googleSheetUrl");
         const formBtn = getByTestId("test-button-leagueConfigurationSubmit");
 
         // act
@@ -273,7 +289,6 @@ describe("LeagueConfigurationForm", ()=> {
         fireEvent.change(showSeasonElm, {target: { value: testFormData.showSeason }});
         // This is an invalid value for the contestant type
         fireEvent.change(contestantTypeElm, {target: { value: "2@$%$sdfsd" }});
-        fireEvent.change(googleSheetUrlElm, {target: { value: "https://test.com" }});
 
         // assert
         await waitFor(()=> {
@@ -349,6 +364,20 @@ describe("LeagueConfigurationForm in edit mode", ()=> {
         expect(getByTestId("test-input-showSeason")).toHaveValue(storedLeague.showSeason);
         expect(getByTestId("test-input-contestantType")).toHaveValue(storedLeague.contestantType);
         expect(getByTestId("test-input-googleSheetUrl")).toHaveValue(storedLeague.googleSheetUrl);
+    });
+
+    it("should hide the google sheet url and not send it when the app created the sheet", async ()=> {
+        const { googleSheetUrl: _googleSheetUrl, ...leagueWithCreatedSheet } = storedLeague;
+        const { getByTestId, queryByTestId } = render(<LeagueConfigurationForm league={leagueWithCreatedSheet}/>);
+
+        // act
+        expect(queryByTestId("test-input-googleSheetUrl")).toBeNull();
+        await waitFor(()=> expect(getByTestId("test-button-leagueConfigurationSubmit")).toBeEnabled());
+        fireEvent.click(getByTestId("test-button-leagueConfigurationSubmit"));
+
+        // assert
+        await waitFor(()=> expect(fetchMock).toHaveBeenCalled());
+        expect(submittedBody()).not.toHaveProperty("googleSheetUrl");
     });
 
     it("should show a stored archive status as the archived option", ()=> {

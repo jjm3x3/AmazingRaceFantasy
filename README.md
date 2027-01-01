@@ -35,6 +35,29 @@ AWS_REGION="us-east-2"
 S3_BUCKET_NAME="league-data-nonprod-backup"
 ```
 
+#### Google Sheets
+<a name="google-sheets"></a>
+
+Creating a league also creates a Google Sheet, so it needs these variables:
+
+``` SH
+GOOGLE_SHEETS_CLIENT_ID=<from the steps below>
+GOOGLE_SHEETS_CLIENT_SECRET=<from the steps below>
+GOOGLE_SHEETS_REFRESH_TOKEN=<from the steps below>
+```
+
+Development and production each use their own Google Cloud project. The app can only reach files its own project created, so development can't touch production sheets. To set up a project:
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the **Google Sheets API** and the **Google Drive API**.
+1. Set up the OAuth consent screen with the **External** user type and the single scope `https://www.googleapis.com/auth/drive.file`. Publish it to **In production**: tokens from an app in "Testing" expire after 7 days.
+1. Create an OAuth client of type **Web application** with the redirect URI `https://developers.google.com/oauthplayground`. Its id and secret are the first two variables.
+1. Open the [OAuth Playground](https://developers.google.com/oauthplayground/). In its settings, check **Use your own OAuth credentials** and enter the id and secret.
+1. Authorize the `drive.file` scope, signed in as the Google account that should own the sheets, then exchange the code for tokens. The refresh token is the third variable.
+
+For development, put the variables in `.env.development.local`. In Vercel, use the development project's values for the Development and Preview environments, and the production project's values for Production only.
+
+A refresh token stops working if it goes unused for six months or the account's owner revokes it. Creating a league then fails with a 502; repeat the last two steps to get a new one.
+
 ### Commands
 <a name="commands"></a>
 - `npm run dev`: Builds the design system, then runs the development server. The development URL is [http://localhost:3000](http://localhost:3000).

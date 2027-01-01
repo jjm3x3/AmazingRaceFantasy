@@ -24,7 +24,8 @@ export interface EditableLeague {
     showSeason: string,
     contestantType: string,
     leagueStatus: string,
-    googleSheetUrl: string
+    // Missing when the app created the league's sheet, which hides the field
+    googleSheetUrl?: string
 }
 
 export default function LeagueConfigurationForm({ league }: { league?: EditableLeague }){
@@ -45,6 +46,8 @@ export default function LeagueConfigurationForm({ league }: { league?: EditableL
     const formSubmit = async (e: MouseEvent)=> {
         e.preventDefault();
         if(formRef.current){
+            // Creating a league waits on google, so stop a second click from sending it twice
+            setFormValidation(false);
             const formData = new FormData(formRef.current);
             const formObject = Object.fromEntries(formData);
 
@@ -178,7 +181,7 @@ export default function LeagueConfigurationForm({ league }: { league?: EditableL
                     id="leagueStatus"
                     defaultValue={league.leagueStatus === "archive" ? "archived" : league.leagueStatus}
                 />}
-                <TextInput
+                {league?.googleSheetUrl !== undefined && <TextInput
                     label="Google Sheets Url"
                     placeholder="example: https://docs.google.com/spreadsheets/d/testurl"
                     isRequired={true}
@@ -186,8 +189,8 @@ export default function LeagueConfigurationForm({ league }: { league?: EditableL
                     updateFormValidation={setFormValidation}
                     getFormValidity={()=> formRef.current!.checkValidity()}
                     id="googleSheetUrl"
-                    defaultValue={league?.googleSheetUrl}
-                />
+                    defaultValue={league.googleSheetUrl}
+                />}
                 <Button text={isEditing ? "Update League" : "Create League"}
                     kind="primary"
                     type="submit"

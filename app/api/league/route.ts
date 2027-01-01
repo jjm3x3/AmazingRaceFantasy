@@ -4,7 +4,8 @@ import validationPattern from "@/app/dataSources/validationPatterns";
 import * as z from "zod/v4";
 import { decrypt } from "@/app/api/session/session";
 import { getAllKeys, getUser, writeLeagueConfigurationData } from "@/app/dataSources/dbFetch";
-import { unauthenticatedErrorMessage, genericUnauthorizedMessage, invalidJsonBodyErrorMessage } from "@/app/api/errors/messages";
+import { createLeagueSheet, LeagueSheet } from "@/app/dataSources/googleSheets";
+import { unauthenticatedErrorMessage, genericUnauthorizedMessage, invalidJsonBodyErrorMessage, badGatewayErrorMessage } from "@/app/api/errors/messages";
 import { parsingErrorResponse } from "@/app/api/errors/responses";
 
 interface decryptionPayload {
@@ -18,7 +19,6 @@ const isWellFormedJwt = (token: string | undefined) => typeof token === "string"
 
 const LeagueConfig = z.object({
     wikiPageName: validationPattern.wikiPageUrl.zod,
-    googleSheetUrl: validationPattern.googleSheetUrl.zod,
     // New leagues are always active; archiving is done through update. Optional, but
     // anything other than "active" is rejected rather than quietly changed.
     leagueStatus: z.literal("active").optional(),
@@ -70,13 +70,24 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({"error": "a league with that league key already exists"}, {status: 409});
     }
 
+    // create the league's sheet first, so a league is never stored without one
+    let leagueSheet: LeagueSheet;
+    try {
+        leagueSheet = await createLeagueSheet(body.leagueKey);
+    } catch (error) {
+        // only the message: the full error can hold the request, credentials included
+        console.error(`Error creating a google sheet for league '${body.leagueKey}': ${error instanceof Error ? error.message : "unknown error"}`);
+        return NextResponse.json({"error": badGatewayErrorMessage}, {status: 502});
+    }
+
     // insert into db
     const leagueStatus = "active";
     const leagueConfigKey = `league_configuration:${leagueStatus}:${body.leagueKey}`;
     const leagueConfig = {
         wikiPageUrl: `https://en.wikipedia.org/wiki/${body.wikiPageName}`,
         wikiApiUrl: `https://en.wikipedia.org/w/api.php?action=parse&format=json&page=${body.wikiPageName}`,
-        googleSheetUrl: body.googleSheetUrl,
+        googleSheetUrl: leagueSheet.googleSheetUrl,
+        googleSheetId: leagueSheet.googleSheetId,
         leagueStatus,
         castPhrase: body.wikiSectionHeader,
         preGoogleSheetsLinkText: "This season's contestant data has been sourced from",
@@ -88,7 +99,12 @@ export async function POST(request: NextRequest) {
         formId: randomUUID()
     };
 
-    await writeLeagueConfigurationData(leagueConfigKey, leagueConfig);
+    try {
+        await writeLeagueConfigurationData(leagueConfigKey, leagueConfig);
+    } catch (error) {
+        console.error(`Could not store league '${body.leagueKey}', so its google sheet '${leagueSheet.googleSheetId}' is unused`);
+        throw error;
+    }
 
     // return
     return NextResponse.json({"message": "posted"});

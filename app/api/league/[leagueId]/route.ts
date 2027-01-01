@@ -24,7 +24,8 @@ const LeagueConfigUpdate = z.object({
     wikiSectionHeader: validationPattern.wikiSectionHeader.zod,
     contestantType: validationPattern.contestantType.zod,
     leagueStatus: validationPattern.leagueStatus.zod,
-    googleSheetUrl: validationPattern.googleSheetUrl.zod
+    // Always validated when sent. Whether it can be left out depends on the stored league, so that is checked below
+    googleSheetUrl: validationPattern.googleSheetUrl.zod.optional()
 });
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ leagueId: string }> }) {
@@ -75,6 +76,12 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         return NextResponse.json({"error": genericUnauthorizedMessage}, {status: 403});
     }
 
+    // a sheet the app created can't be swapped for one it has no access to
+    const googleSheetUrl = leagueConfigurationData.googleSheetId ? leagueConfigurationData.googleSheetUrl : updateRequest.googleSheetUrl;
+    if (googleSheetUrl === undefined) {
+        return parsingErrorResponse("googleSheetUrl", "Required");
+    }
+
     // update in db, keeping every stored field that is not editable through this endpoint
     const leagueConfig: ILeagueConfigurationData = {
         ...leagueConfigurationData,
@@ -83,7 +90,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         castPhrase: updateRequest.wikiSectionHeader,
         competitingEntityName: updateRequest.contestantType,
         leagueStatus: updateRequest.leagueStatus,
-        googleSheetUrl: updateRequest.googleSheetUrl
+        googleSheetUrl
     };
     await updateLeagueConfigurationData(preexistingLeagueConfigurationKey, leagueConfig);
 

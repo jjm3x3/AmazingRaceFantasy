@@ -12,6 +12,8 @@ export interface ILeagueConfigurationData {
     wikiPageUrl: string,
     wikiApiUrl: string,
     googleSheetUrl: string,
+    // Set only when the app created the league's sheet; older leagues link to one made by hand
+    googleSheetId?: string,
     leagueStatus: string,
     castPhrase: string,
     preGoogleSheetsLinkText: string,

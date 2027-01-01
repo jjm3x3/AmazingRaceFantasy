@@ -1,7 +1,8 @@
 # Spec: Create League
 
 Issue: [#577 Create form and mutually link it to the league_configuration on league creation](https://github.com/jjm3x3/AmazingRaceFantasy/issues/577)
-(from [#561](https://github.com/jjm3x3/AmazingRaceFantasy/issues/561#issuecomment-7252315365))
+(from [#561](https://github.com/jjm3x3/AmazingRaceFantasy/issues/561#issuecomment-7252315365)),
+[#578 Create a google sheet on league creation](https://github.com/jjm3x3/AmazingRaceFantasy/issues/578)
 
 This is the **target** behavior of the create league feature: a page where a
 show admin fills in a new league's configuration and saves it. Most of it
@@ -25,6 +26,7 @@ spaces, including the form key space, see [dataModel.md](dataModel.md).
 | Form | Shared with the edit page, `app/league/configuration/form/form.tsx` |
 | Create endpoint | `POST /api/league`, `app/api/league/route.ts` |
 | Storage | `writeLeagueConfigurationData` in [dbFetch.tsx](../../app/dataSources/dbFetch.tsx) |
+| Google Sheet | `createLeagueSheet` in [googleSheets.tsx](../../app/dataSources/googleSheets.tsx) |
 | Entry point | None. The page is reached by its URL, `/league/configuration`. |
 
 ## Terms
@@ -51,12 +53,13 @@ The form in create mode (no `league` prop):
 | Show Name | select: `amazing_race`, `big_brother`, `survivor` | — | `showName`, and part of `leagueKey` |
 | Show Season | text, required | `frontend.showSeason` (1–4 digits) | `showSeason`, and part of `leagueKey` |
 | Contestant Type | text, required | `contestantType` | `contestantType` |
-| Google Sheets Url | text, required | `googleSheetUrl` | `googleSheetUrl` |
 
 - **New:** no League Status field. The select is shown only in edit mode,
   and the create body has no `leagueStatus`; new leagues are always active.
+- No Google Sheets Url field. The app creates the sheet.
 - Starts empty with submit ("Create League") disabled. Submit is disabled
-  while any field is invalid.
+  while any field is invalid, and while a request is being sent, so a second
+  click can't create a second sheet.
 - The body is every field above plus `leagueKey` = `<showName>:<showSeason>`.
   The endpoint ignores `showName` and `showSeason`.
 - Sends `POST /api/league`. On success (`message` is `"posted"`), goes to `/`.
@@ -84,12 +87,11 @@ The form does not show the formId; see "Out of scope".
 | `wikiSectionHeader` | `validationPattern.wikiSectionHeader` |
 | `contestantType` | `validationPattern.contestantType` |
 | `leagueStatus` | **New:** optional. If sent, must be `active` (`z.literal("active")` in the create schema), so `archive` gets a 400 naming `leagueStatus`. Update keeps using `validationPattern.leagueStatus`. |
-| `googleSheetUrl` | `validationPattern.googleSheetUrl` |
 | `leagueKey` | `validationPattern.leagueKey` (a valid [league key](glossary.md#leagues)), so `*` and other redis glob characters are rejected before any lookup |
 
 - Other body fields (`showName`, `showSeason`, `createdBy`, `formId`,
-  `parserOptions`, …) are ignored. The client can't choose a league's owner
-  or its formId.
+  `googleSheetUrl`, `googleSheetId`, `parserOptions`, …) are ignored. The
+  client can't choose a league's owner, its formId or its sheet.
 
 ### Checks, in order
 
@@ -105,6 +107,28 @@ the auth checks (1–3) pass, so a caller who isn't allowed in gets a 401 or
 | 4 | Body is JSON | 400, `request body is not valid JSON` |
 | 5 | Body passes validation | 400, naming the first bad property (`parsingErrorResponse`) |
 | 6 | No key matches `league_configuration:*:<leagueKey>`, under any status | 409 |
+| 7 | The league's Google Sheet is created and shared | 502 |
+
+### Google Sheet: `createLeagueSheet(leagueKey)`
+
+Runs after every other check passes and before anything is stored, so a
+league is never stored without its sheet.
+
+1. Creates a spreadsheet titled after the league, e.g. "Big Brother 28
+   Rankings", with one tab, `Rankings`, and a bold, frozen header row:
+   `Submitted At`, `Name`, `Ranking (first to last)`. Picks start in the last
+   column and continue to the right, one per cell.
+2. Shares it so anyone with the link can view it but not edit it. The Scoring
+   page links to it.
+
+It returns `{ googleSheetId, googleSheetUrl }`. If either step fails, the
+endpoint answers 502 and stores nothing.
+
+The app acts as one Google account, which owns every sheet, using
+`GOOGLE_SHEETS_CLIENT_ID`, `GOOGLE_SHEETS_CLIENT_SECRET` and
+`GOOGLE_SHEETS_REFRESH_TOKEN` (setup in the [README](../../README.md#google-sheets)).
+Its only scope is `drive.file`, so it can reach the files it created and
+nothing else in that account.
 
 ### Write
 
@@ -114,7 +138,8 @@ Builds the configuration:
 | --- | --- |
 | `wikiPageUrl` | `https://en.wikipedia.org/wiki/<wikiPageName>` |
 | `wikiApiUrl` | `https://en.wikipedia.org/w/api.php?action=parse&format=json&page=<wikiPageName>` |
-| `googleSheetUrl` | `googleSheetUrl` |
+| `googleSheetUrl` | The created sheet's URL. |
+| `googleSheetId` | The created sheet's id. |
 | `leagueStatus` | `active` |
 | `castPhrase` | `wikiSectionHeader` |
 | `preGoogleSheetsLinkText` | `This season's contestant data has been sourced from` |
@@ -178,6 +203,15 @@ the existing cases:
 - 401 and 403 responses don't read the body; a body that isn't JSON gets a
   400 once the caller is allowed in.
 
+- The created sheet's id and URL are stored, and a `googleSheetUrl` in the
+  body is ignored.
+- No sheet is created on a 400, 403 or 409. A failed sheet gets a 502 and
+  nothing is written.
+
+Google Sheets (`__tests__/dataSources/googleSheets.js`, Google mocked):
+- Credentials, title, tab, header row and view-only sharing; throws when a
+  credential is missing or either request fails.
+
 Storage (`__tests__/dataSources/dbFetch.js`):
 - With `formId`: one transaction holding the configuration `json.set` and the
   `form:<formId>` `json.set`, whose value is
@@ -187,12 +221,19 @@ Storage (`__tests__/dataSources/dbFetch.js`):
 Form (`__tests__/components/form.js`, `LeagueConfigurationForm`):
 - Create mode has no League Status field, and its `POST` body has no
   `leagueStatus`. This replaces the create-mode test that picks "Archived".
+- Create mode has no Google Sheets Url field, and can't be submitted twice.
 - Edit mode still shows the select and sends `archived` as `archive`.
 
 Unit tests only, against mocks; no new fixtures.
 
 ## Out of scope
 
+- Writing submitted rankings to the sheet
+  ([#610](https://github.com/jjm3x3/AmazingRaceFantasy/issues/610)). It
+  finds the sheet through the form's league and its `googleSheetId`, and
+  should write values as plain text (`valueInputOption=RAW`), so a submitted
+  name can't run as a formula.
+- Creating sheets for leagues that already exist.
 - The form page and how the owner finds its URL (#563, #576).
 - Deleting the form and clearing `formId` when a league is archived (#579);
   see [updateLeague.md](updateLeague.md#write).
@@ -203,12 +244,26 @@ Unit tests only, against mocks; no new fixtures.
 
 ## Known gaps (not changed here)
 
+- **A failed create can leave an unused sheet.** This happens when sharing
+  the sheet or storing the league fails after the sheet is created. Its id is
+  logged, and it can be deleted by hand.
 - **The 409 check and the write are separate steps.** Two creates for the
   same league key at the same moment can both pass the check. The transaction
   above makes each create all-or-nothing, but it doesn't make the check and
   write atomic. This is unlikely while only show admins create leagues, and
   goes away with a real `leagueId`
   ([updateLeague.md](updateLeague.md#future-work-leagueid)).
+
+## Open questions
+
+- **Should the sheet have a column per pick (`1st`, `2nd`, …)?** The league's
+  Wikipedia page and section are known when the sheet is created, so the app
+  could read the cast and size the header row to match. The sheet would be
+  easier to read, but creating a league would then depend on Wikipedia, and
+  we'd have to decide what happens when the cast isn't listed yet or changes
+  later. Best settled by
+  [#610](https://github.com/jjm3x3/AmazingRaceFantasy/issues/610), which
+  writes the picks. Until then, one header covers all of them.
 
 ## Decisions
 
@@ -229,3 +284,10 @@ Unit tests only, against mocks; no new fixtures.
    `formId` the client sends is ignored.
 5. **The response doesn't return the formId yet.** It's added when the form
    page work needs it.
+6. **A real Google account owns the sheets, not a service account.** Service
+   accounts [can't own files](https://developers.google.com/workspace/drive/api/guides/handle-errors),
+   and shared drives need a paid Workspace plan.
+7. **Anyone with the link can view a sheet.** That is how the hand-made
+   sheets work. Because sheets are public, they hold no user ids.
+8. **The sheet is created before the league is stored.** An unused sheet is
+   harmless; a league without one couldn't collect rankings.

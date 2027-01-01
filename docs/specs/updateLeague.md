@@ -34,7 +34,8 @@ What the edit flow does to each stored field:
 | `castPhrase` | Editable | `wikiSectionHeader` |
 | `competitingEntityName` | Editable | `contestantType` |
 | `leagueStatus` | Editable | `leagueStatus` |
-| `googleSheetUrl` | Editable | `googleSheetUrl` |
+| `googleSheetUrl` | Editable, unless the league has a `googleSheetId` | `googleSheetUrl` |
+| `googleSheetId` | Kept as stored | — |
 | `preGoogleSheetsLinkText` | Kept as stored | — |
 | `postGoogleSheetsLinkText` | Kept as stored | — |
 | `contestantLeagueDataKeyPrefix` | Kept as stored | — |
@@ -44,7 +45,8 @@ What the edit flow does to each stored field:
 | show name, show season | Shown read only (part of the league key) | `showName`, `showSeason` |
 
 The editable set is the create form's fields minus the two that make up the
-league key, so the derivations match `POST /api/league` exactly.
+league key, plus the status and, for older leagues, the sheet URL. The
+derivations match `POST /api/league` exactly.
 
 Today's `PUT /api/league` only lets you change `googleSheetUrl` and
 `leagueStatus`. This feature widens that to every field the create form
@@ -66,6 +68,7 @@ URL: `/league/<status>/<slug>/configuration`, e.g.
   the form fields (see the table above):
   - `wikiPageName` = `wikiPageUrl` without the `https://en.wikipedia.org/wiki/` prefix
   - `leagueStatus` `archive` → `archived` option
+  - `googleSheetUrl` is left out when the league has a `googleSheetId`
 - Works out the league id on the server and passes it to the form as a
   prop. This is the only place the client gets it from.
 - Anyone can open the page; it does not read the session. The same values
@@ -82,6 +85,7 @@ validation patterns. Differences in edit mode:
 | Starting values | Empty | Stored values (page section above) |
 | Show name / season | Editable | Shown, not editable, not sent |
 | Starts valid? | No (submit disabled) | Yes, when the stored values pass validation |
+| Google Sheets Url | Not shown | Shown only when the page passes one, so not for a sheet the app created |
 | Button | "Create League" | "Update League" |
 | Request | `POST /api/league` | `PUT /api/league/<league id>`, with the id from the page prop, URL-encoded (`encodeURIComponent`) |
 | On success | Go to `/` | Go to the league's `league-details` page, using the **new** status in the URL |
@@ -120,7 +124,7 @@ the request handling treat it as an opaque string, so switching to a real
   and other redis glob characters are rejected before any lookup. It does **not** include the status or the
   `league_configuration:` prefix.
 - Cookie: `session`.
-- Body (JSON), every field required:
+- Body (JSON), every field required except where noted:
 
 | Field | Validation |
 | --- | --- |
@@ -128,13 +132,14 @@ the request handling treat it as an opaque string, so switching to a real
 | `wikiSectionHeader` | `validationPattern.wikiSectionHeader` |
 | `contestantType` | `validationPattern.contestantType` |
 | `leagueStatus` | `validationPattern.leagueStatus` |
-| `googleSheetUrl` | `validationPattern.googleSheetUrl` |
+| `googleSheetUrl` | `validationPattern.googleSheetUrl`. Required only when the league has no `googleSheetId`; otherwise ignored. |
 
 - Other body fields (`leagueKey`, `createdBy`, `parserOptions`, …) are
   ignored. They can never change who owns a league or which league is
   written.
 - Every editable field is required (a full replace, as `PUT` is), not a
-  partial update.
+  partial update. A generated sheet's URL isn't editable, so it can be left
+  out.
 
 ### Checks, in order
 
@@ -146,9 +151,14 @@ The first one that fails decides the response:
 | 2 | Cookie decrypts and has a `sub` (user id) | 401 |
 | 3 | Path `leagueId` passes validation | 400, naming `leagueId` |
 | 4 | Body is JSON | 400, `request body is not valid JSON` |
-| 5 | Body passes validation | 400, naming the first bad property (same wording as `POST`) |
+| 5 | Body passes validation, including the format of `googleSheetUrl` if it was sent | 400, naming the first bad property (same wording as `POST`) |
 | 6 | Exactly one key matches `league_configuration:*:<leagueId>` | none: 404, more than one: 409 |
 | 7 | Session user is the stored `createdBy` | 403 |
+| 8 | `googleSheetUrl` was sent. Skipped when the stored league has a `googleSheetId` | 400, naming `googleSheetUrl` |
+
+Check 8 is about the body but can't sit with 4 and 5: whether the URL is
+required depends on the stored league, which isn't read until after 6. It
+comes after 7 so that only the owner gets that far.
 
 Only the owner can update a league. A `showAdmin` role does not let a user
 update leagues they did not create; this is what `PUT /api/league` does
@@ -165,7 +175,7 @@ Builds the new configuration:
 | `castPhrase` | `wikiSectionHeader` |
 | `competitingEntityName` | `contestantType` |
 | `leagueStatus` | `leagueStatus` |
-| `googleSheetUrl` | `googleSheetUrl` |
+| `googleSheetUrl` | `googleSheetUrl`, or the stored value when the league has a `googleSheetId` |
 | everything else | stored value, unchanged (`createdBy` and `formId` included; storage removes `formId` on archive, below) |
 
 Calls `updateLeagueConfigurationData(<found configuration key>, config)`.
@@ -295,3 +305,6 @@ What this spec does so that switch is cheap:
    `formId` along; `updateLeagueConfigurationData` removes it and the form
    when the status is `archive`, so no caller can archive a league and leave
    its form behind.
+9. **A sheet the app created can't be swapped.** The app can only write to
+   sheets it created, so a different URL would break ranking submissions
+   ([#610](https://github.com/jjm3x3/AmazingRaceFantasy/issues/610)).
