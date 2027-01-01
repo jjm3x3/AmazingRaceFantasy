@@ -13,6 +13,15 @@ When I ask you to make changes, commit as you go, following these rules:
   - a short explanation of what the commit does
 - Only commit after I approve the plan.
 
+## Refactoring
+
+Keep refactors out of feature and bug fix changes, so each diff shows only what the task needs.
+
+- Match the style of the code around your change, even when you see a better pattern. This includes tests: if a file repeats its setup inline, do the same in the tests you add.
+- Don't rewrite, move or rename existing code unless the task needs it.
+- If the task can't be done cleanly without a refactor, stop and ask me first. If I agree, put the refactor in its own commit before the feature.
+- Do keep suggesting refactors. List them at the end of your work, under "Suggested refactors", with the files involved and why each is worth doing. Don't start one until I ask.
+
 ## Design system components
 
 When you create or change a component in `app/components/baseComponents/`, use the design-system skill (`.agents/skills/design-system/SKILL.md`) to add or update its `*.stories.tsx` and `docs.mdx` in the same change. Do this even when the request doesn't mention stories or docs.
