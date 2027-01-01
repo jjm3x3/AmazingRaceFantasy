@@ -207,6 +207,20 @@ describe("PUT (unit tests)", () => {
         );
     });
 
+    it.each(["active", "archive"])("should pass the stored formId to storage, ignoring one in the body, when saving as %s", async (leagueStatus) => {
+        // Arrange
+        storedLeagueConfiguration.formId = "stored-form-id";
+
+        // Act
+        await PUT(makeRequest({ ...happyPathRequest, leagueStatus, formId: "chosen-form-id" }), makeContext());
+
+        // Assert
+        expect(updateLeagueConfigurationData).toHaveBeenCalledWith(
+            storedLeagueConfigurationKey,
+            expect.objectContaining({ leagueStatus, formId: "stored-form-id" })
+        );
+    });
+
     it("should not add parserOptions when none are stored", async () => {
         // Act
         await PUT(makeRequest(happyPathRequest), makeContext());
