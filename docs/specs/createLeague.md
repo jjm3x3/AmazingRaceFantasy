@@ -194,7 +194,8 @@ Unit tests only, against mocks; no new fixtures.
 ## Out of scope
 
 - The form page and how the owner finds its URL (#563, #576).
-- Deleting the form and clearing `formId` when a league is archived (#579).
+- Deleting the form and clearing `formId` when a league is archived (#579);
+  see [updateLeague.md](updateLeague.md#write).
 - Giving existing active leagues a form. They have no `formId` until someone
   backfills one; that is its own issue if it's needed.
 - A link to the create page from the nav or homepage.

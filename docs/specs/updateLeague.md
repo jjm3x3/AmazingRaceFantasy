@@ -40,6 +40,7 @@ What the edit flow does to each stored field:
 | `contestantLeagueDataKeyPrefix` | Kept as stored | — |
 | `createdBy` | Kept as stored | — |
 | `parserOptions` | Kept as stored | — |
+| `formId` | Kept as stored while active, removed on archive | — |
 | show name, show season | Shown read only (part of the league key) | `showName`, `showSeason` |
 
 The editable set is the create form's fields minus the two that make up the
@@ -165,7 +166,7 @@ Builds the new configuration:
 | `competitingEntityName` | `contestantType` |
 | `leagueStatus` | `leagueStatus` |
 | `googleSheetUrl` | `googleSheetUrl` |
-| everything else | stored value, unchanged (`createdBy` included) |
+| everything else | stored value, unchanged (`createdBy` and `formId` included; storage removes `formId` on archive, below) |
 
 Calls `updateLeagueConfigurationData(<found configuration key>, config)`.
 That already writes to `league_configuration:<new status>:<league id>`
@@ -174,6 +175,12 @@ and deletes the old key in one transaction, so:
 - Same status: the configuration is overwritten in place.
 - New status: the configuration moves to the new key and the old key is
   gone. URLs with the old status 404 from then on.
+- Saved as `archive`: the same transaction also deletes `form:<formId>` and
+  leaves `formId` out of the stored configuration, so an archived league's
+  form can't be used ([#579](https://github.com/jjm3x3/AmazingRaceFantasy/issues/579)).
+  This goes by the status being saved, not by whether it changed, so saving
+  a league that was archived before this existed cleans up its form too. A
+  league with no `formId` is archived the same way, with no form to delete.
 
 A league with no stored `parserOptions` still has none afterwards (the field
 is not written as `null`).
@@ -210,7 +217,14 @@ tests)` block moves out of `__tests__/api/league/route.js`):
 - 200: derived `wikiPageUrl`/`wikiApiUrl`, renamed fields, stored fields
   kept (`parserOptions`, link texts, `contestantLeagueDataKeyPrefix`,
   `createdBy`), the found key passed to `updateLeagueConfigurationData`.
-- Body `leagueKey` / `createdBy` are ignored.
+- Body `leagueKey` / `createdBy` / `formId` are ignored.
+
+Storage (`__tests__/dataSources/dbFetch.js`):
+- Archiving: one transaction that writes the configuration without `formId`
+  and deletes the old key and `form:<formId>`; also when the league was
+  already archived.
+- No `formId`: archives without deleting a form.
+- Staying active keeps `formId` and the form.
 
 Form: edit mode pre-fills each field, maps `archive` ↔ `archived`, starts
 with submit enabled, locks show name/season, sends `PUT` to
@@ -225,6 +239,7 @@ and shows the right message for 401/403/404/other.
   contestant data key prefix.
 - Transferring ownership.
 - Deleting a league.
+- Creating a new form when an archived league is made active again.
 - Showing the `league-details` "Edit League" link to the owner (working out
   `userIsLeagueOwner`).
 - A real `leagueId` (next section).
@@ -276,3 +291,7 @@ What this spec does so that switch is cheap:
    link only changes where it points.
 7. **League identity in the API:** an opaque league id, which is the league
    key for now. A real `leagueId` is future work.
+8. **Storage, not the route, deletes the form.** The route passes the stored
+   `formId` along; `updateLeagueConfigurationData` removes it and the form
+   when the status is `archive`, so no caller can archive a league and leave
+   its form behind.
