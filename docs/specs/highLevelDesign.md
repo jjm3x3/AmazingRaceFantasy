@@ -120,6 +120,9 @@ A change that breaks one of these needs a decision, not just a code review.
    link use one transaction, inside the storage function, so no caller can
    leave half a link.
 7. **Every stored value is JSON.** The daily backup skips anything else.
+8. **A `formId` never reaches a public page.** Having it is all it takes to
+   reach a league's form, so leave it out of anything a visitor's browser
+   receives. See [dataModel.md](dataModel.md#form).
 
 ## Spec map
 
